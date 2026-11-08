@@ -1,0 +1,61 @@
+version: "3.8"
+
+services:
+  # ============================================================
+  # PostgreSQL 16 with pgvector extension
+  # ============================================================
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: rag_postgres_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rag_knowledge_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infrastructure/docker/init-pgvector.sql:/docker-entrypoint-initdb.d/init-pgvector.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d rag_knowledge_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  # ============================================================
+  # FastAPI Backend API Application
+  # ============================================================
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rag_fastapi_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=development
+      - DEBUG=true
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/rag_knowledge_db
+      - DATABASE_SYNC_URL=postgresql+psycopg://postgres:postgres@db:5432/rag_knowledge_db
+      - LOG_LEVEL=INFO
+      - LOG_FORMAT=console
+    volumes:
+      - ./app:/app/app
+      - ./alembic:/app/alembic
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  pgdata:
+    name: rag_pgdata
+
