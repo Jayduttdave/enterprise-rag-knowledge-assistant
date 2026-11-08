@@ -1,4 +1,4 @@
-"""Pydantic schemas for vector similarity retrieval."""
+"""Pydantic schemas for vector and lexical retrieval."""
 
 import uuid
 from typing import Any, Dict, List, Optional
@@ -77,7 +77,7 @@ class VectorSearchResult(BaseModel):
 
 
 class VectorSearchResponse(BaseModel):
-    """Response payload containing ranked retrieval candidates and performance telemetry."""
+    """Response payload containing ranked vector retrieval candidates and performance telemetry."""
 
     query: str = Field(..., description="The original search query executed")
     total_results: int = Field(..., description="Count of retrieved chunks matching criteria")
@@ -90,4 +90,88 @@ class VectorSearchResponse(BaseModel):
     database_latency_ms: Optional[float] = Field(
         None,
         description="Time spent executing vector similarity query against database in milliseconds",
+    )
+
+
+# ==============================================================================
+# Sparse Lexical / PostgreSQL Full-Text Search Schemas (Phase 5)
+# ==============================================================================
+
+
+class LexicalSearchRequest(BaseModel):
+    """Request payload for sparse lexical / PostgreSQL full-text search."""
+
+    query: str = Field(
+        ...,
+        min_length=1,
+        max_length=2000,
+        description="Keyword or exact phrase query text for lexical matching",
+        examples=["CVE-2026-12345 'PostgreSQL 16'"],
+    )
+    top_k: int = Field(
+        default=5,
+        ge=1,
+        le=100,
+        description="Maximum number of candidate chunks to retrieve (1-100)",
+        examples=[5],
+    )
+    document_id: Optional[uuid.UUID] = Field(
+        default=None,
+        description="Optional document UUID to scope retrieval to a specific document",
+        examples=[None],
+    )
+    min_score: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        description="Optional minimum ts_rank_cd score threshold (>= 0.0). If None, no threshold is applied.",
+        examples=[0.1],
+    )
+
+    @field_validator("query")
+    @classmethod
+    def validate_query_not_empty(cls, v: str) -> str:
+        stripped = v.strip()
+        if not stripped:
+            raise ValueError("Search query cannot be empty or contain only whitespace.")
+        return stripped
+
+
+class LexicalSearchResult(BaseModel):
+    """Individual retrieved chunk candidate ranked by lexical relevance (ts_rank_cd)."""
+
+    chunk_id: uuid.UUID = Field(..., description="Unique UUID of the retrieved chunk")
+    document_id: uuid.UUID = Field(..., description="UUID of the parent document")
+    document_filename: str = Field(..., description="Original or sanitized filename of parent document")
+    content: str = Field(..., description="Cleaned chunk text content")
+    page_number: Optional[int] = Field(None, description="1-indexed source document page number if available")
+    chunk_index: int = Field(..., description="0-indexed position of chunk within the document")
+    token_count: int = Field(default=0, description="Estimated token count of chunk content")
+    score: float = Field(
+        ...,
+        description="PostgreSQL ts_rank_cd cover-density ranking score (>= 0.0). Higher indicates greater lexical proximity and frequency.",
+    )
+    metadata: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="Arbitrary chunk-level metadata including headers or structural markers",
+    )
+
+    model_config = {"from_attributes": True}
+
+    @computed_field
+    @property
+    def text(self) -> str:
+        """Alias for content providing consistent interface for downstream consumers."""
+        return self.content
+
+
+class LexicalSearchResponse(BaseModel):
+    """Response payload containing ranked lexical retrieval candidates and performance telemetry."""
+
+    query: str = Field(..., description="The original search query executed")
+    total_results: int = Field(..., description="Count of retrieved chunks matching criteria")
+    results: List[LexicalSearchResult] = Field(default_factory=list, description="Ranked list of chunk candidates")
+    latency_ms: float = Field(..., description="Total retrieval latency in milliseconds")
+    database_latency_ms: Optional[float] = Field(
+        None,
+        description="Time spent executing full-text query against database in milliseconds",
     )

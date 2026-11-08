@@ -120,7 +120,7 @@ flowchart TD
     Reranker --> FinalTopK["Final Context Window (Top 3-5 Chunks)"]
 ```
 
-*For detailed architectural specifications, pgvector cosine distance metrics, and baseline latency benchmarks for the dense retrieval layer, refer to [Retrieval Specification](retrieval.md).*
+*For detailed architectural specifications, pgvector cosine distance metrics, and baseline latency benchmarks for the dense retrieval layer, refer to [Vector Retrieval Specification](retrieval.md). For PostgreSQL full-text search, GIN indexing, and cover-density ranking, refer to [Lexical Retrieval Specification](lexical-retrieval.md).*
 
 ### 3.3 Generation, Grounding & Citation Verification Flow
 

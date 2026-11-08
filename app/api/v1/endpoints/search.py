@@ -3,10 +3,41 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.session import get_db
-from app.schemas.retrieval import VectorSearchRequest, VectorSearchResponse
+from app.schemas.retrieval import (
+    LexicalSearchRequest,
+    LexicalSearchResponse,
+    VectorSearchRequest,
+    VectorSearchResponse,
+)
+from app.services.retrieval.lexical import LexicalRetriever
 from app.services.retrieval.vector import VectorRetriever
 
 router = APIRouter(prefix="/search", tags=["Search & Retrieval"])
+
+
+@router.post(
+    "/lexical",
+    response_model=LexicalSearchResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Sparse lexical full-text retrieval",
+    description=(
+        "Execute sparse lexical full-text search against document chunks using PostgreSQL "
+        "tsvector and GIN indexing. Safely parses query expressions using websearch_to_tsquery, "
+        "matches exact terms and phrases, and ranks candidates using ts_rank_cd cover density."
+    ),
+)
+async def lexical_search(
+    request: LexicalSearchRequest,
+    db: AsyncSession = Depends(get_db),
+) -> LexicalSearchResponse:
+    """Execute sparse lexical full-text search using PostgreSQL tsvector and GIN indexing."""
+    retriever = LexicalRetriever(db=db)
+    return await retriever.search(
+        query=request.query,
+        top_k=request.top_k,
+        document_id=request.document_id,
+        min_score=request.min_score,
+    )
 
 
 @router.post(

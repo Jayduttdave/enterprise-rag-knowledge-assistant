@@ -13,7 +13,7 @@ This roadmap defines the sequential, iterative execution plan for the **Enterpri
 | **Phase 2** | Document Ingestion | **COMPLETED** | PDF, DOCX, TXT parsing, validation, duplicate check, cleaning, chunking, metadata preservation, API endpoints. |
 | **Phase 3** | Embeddings + pgvector | **COMPLETED** | SentenceTransformers provider, 384-dim validation, batching, metadata tracking, idempotency, HNSW indexing migration. |
 | **Phase 4** | Vector Retrieval | **COMPLETED** | Dense similarity search, pgvector `<=>` cosine distance, HNSW indexing, top-K, document filtering, thresholding, API endpoints. |
-| **Phase 5** | Keyword Retrieval | PENDING | PostgreSQL full-text search (`tsvector`, `tsquery`, GIN index). |
+| **Phase 5** | Keyword Retrieval | **COMPLETED** | PostgreSQL native full-text search (`tsvector`, GIN index, `websearch_to_tsquery`, `ts_rank_cd`, exact/rare token retrieval). |
 | **Phase 6** | Hybrid Retrieval | PENDING | Reciprocal Rank Fusion (RRF) combining dense and sparse search. |
 | **Phase 7** | Cross-Encoder Reranking | PENDING | Configurable reranker, score calibration, top-K context filtering. |
 | **Phase 8** | LLM Generation & Grounding | PENDING | Provider abstraction (Ollama, OpenAI, Azure), structured output, refusal mechanism. |
