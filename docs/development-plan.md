@@ -1,0 +1,30 @@
+# Implementation & Development Roadmap
+
+This roadmap defines the sequential, iterative execution plan for the **Enterprise RAG Knowledge Assistant**. Each phase must pass rigorous testing and verification before advancing to the subsequent phase.
+
+---
+
+## Phase Status Summary
+
+| Phase | Description | Status | Verification Criteria |
+| :--- | :--- | :---: | :--- |
+| **Phase 0** | Architecture & Planning | **COMPLETED** | Complete architecture diagram, ADRs, directory tree, development plan. |
+| **Phase 1** | Backend Foundation + Database + Docker | **IN PROGRESS** | FastAPI app running, DB configuration, health check with DB probe, Docker setup, pytest passing. |
+| **Phase 2** | Document Ingestion | PENDING | PDF, DOCX, TXT parsing, validation, chunking, metadata preservation. |
+| **Phase 3** | Embeddings + pgvector | PENDING | Embedding service abstraction, batching, vector storage, HNSW indexing. |
+| **Phase 4** | Vector Retrieval | PENDING | Dense similarity search, top-K retrieval, distance metrics. |
+| **Phase 5** | Keyword Retrieval | PENDING | PostgreSQL full-text search (`tsvector`, `tsquery`, GIN index). |
+| **Phase 6** | Hybrid Retrieval | PENDING | Reciprocal Rank Fusion (RRF) combining dense and sparse search. |
+| **Phase 7** | Cross-Encoder Reranking | PENDING | Configurable reranker, score calibration, top-K context filtering. |
+| **Phase 8** | LLM Generation & Grounding | PENDING | Provider abstraction (Ollama, OpenAI, Azure), structured output, refusal mechanism. |
+| **Phase 9** | Citations & Source Verification | PENDING | Chunk-level citations, page number mapping, quote verification. |
+| **Phase 10** | Evaluation Pipeline | PENDING | Recall@K, MRR, Faithfulness, latency benchmarking, comparative report. |
+| **Phase 11** | Production REST API | PENDING | Full OpenAPI spec, CRUD documents, search, chat, evaluation endpoints. |
+| **Phase 12** | Enterprise Frontend UI | PENDING | Modern responsive web app (Chat, Docs, Search Inspector, Eval dashboard). |
+| **Phase 13** | Automated Testing & QA | PENDING | Unit, integration, failure modes, contract tests. |
+| **Phase 14** | Observability & Telemetry | PENDING | Structured logging, request tracing, latency tracking, audit trails. |
+| **Phase 15** | Production Deployment | PENDING | Multi-stage Docker, Azure deployment guides, environment security. |
+| **Phase 16** | Security Hardening | PENDING | Rate limiting, input sanitization, file scanning, secret validation. |
+| **Phase 17** | Documentation & Portfolio Polish | PENDING | Recruiter portfolio summary (`docs/portfolio.md`), visual walkthroughs. |
+| **Phase 18** | Final Production Audit | PENDING | 360-degree quality audit against production requirements. |
+
