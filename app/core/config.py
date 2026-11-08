@@ -1,7 +1,7 @@
 """Application configuration management using Pydantic Settings."""
 
 from functools import lru_cache
-from typing import List, Literal, Union
+from typing import List, Literal, Optional, Union
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -63,6 +63,10 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL: str = "all-MiniLM-L6-v2"
     EMBEDDING_DIMENSION: int = 384
     EMBEDDING_BATCH_SIZE: int = 32
+
+    # Vector Retrieval Configuration (Phase 4)
+    RETRIEVAL_TOP_K: int = 5
+    RETRIEVAL_MIN_SIMILARITY: Optional[float] = None
 
     # Reranking
     RERANKER_ENABLED: bool = True

@@ -121,6 +121,17 @@ class EmbeddingError(AppException):
         )
 
 
+class QueryValidationError(AppException):
+    """Raised when search query or parameters fail validation."""
+
+    def __init__(self, message: str, details: Optional[Dict[str, Any]] = None):
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_400_BAD_REQUEST,
+            details=details or {},
+        )
+
+
 class InsufficientEvidenceError(AppException):
     """Raised when retrieval fails to produce sufficient grounding evidence."""
 

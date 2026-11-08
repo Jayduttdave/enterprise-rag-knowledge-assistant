@@ -1,7 +1,7 @@
 """API v1 master router assembly."""
 
 from fastapi import APIRouter
-from app.api.v1.endpoints import documents, health
+from app.api.v1.endpoints import documents, health, search
 
 api_router = APIRouter()
 
@@ -10,4 +10,7 @@ api_router.include_router(health.router)
 
 # Mount document ingestion & management endpoints
 api_router.include_router(documents.router)
+
+# Mount search & retrieval endpoints
+api_router.include_router(search.router)
 

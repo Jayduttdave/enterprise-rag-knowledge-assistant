@@ -120,6 +120,8 @@ flowchart TD
     Reranker --> FinalTopK["Final Context Window (Top 3-5 Chunks)"]
 ```
 
+*For detailed architectural specifications, pgvector cosine distance metrics, and baseline latency benchmarks for the dense retrieval layer, refer to [Retrieval Specification](retrieval.md).*
+
 ### 3.3 Generation, Grounding & Citation Verification Flow
 
 The generation layer enforces evidence boundaries. The LLM is provided with numbered context blocks and instructed to synthesize an answer referencing specific indices, or declare that the evidence is insufficient.
