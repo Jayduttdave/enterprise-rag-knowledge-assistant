@@ -114,3 +114,4 @@ class DOCXParser(BaseParser):
             pages=[extracted_page],
             metadata=doc_metadata,
         )
+

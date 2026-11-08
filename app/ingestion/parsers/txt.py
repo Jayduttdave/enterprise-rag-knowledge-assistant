@@ -66,3 +66,4 @@ class TXTParser(BaseParser):
             pages=[extracted_page],
             metadata=doc_metadata,
         )
+

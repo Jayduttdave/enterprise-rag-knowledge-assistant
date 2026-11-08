@@ -94,6 +94,13 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         return self.ENVIRONMENT == "production"
 
+    @field_validator("EMBEDDING_PROVIDER", mode="before")
+    @classmethod
+    def normalize_embedding_provider(cls, v: str) -> str:
+        if isinstance(v, str):
+            return v.lower().replace("_", "-").strip()
+        return v
+
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:

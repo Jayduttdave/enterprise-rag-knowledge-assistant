@@ -44,3 +44,4 @@ class BaseParser(ABC):
     def parse(self, file_bytes: bytes, filename: str) -> ParsedDocument:
         """Parse raw file bytes into a structured ParsedDocument."""
         pass
+

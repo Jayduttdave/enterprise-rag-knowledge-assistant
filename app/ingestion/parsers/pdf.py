@@ -96,3 +96,4 @@ class PDFParser(BaseParser):
 
         finally:
             doc.close()
+

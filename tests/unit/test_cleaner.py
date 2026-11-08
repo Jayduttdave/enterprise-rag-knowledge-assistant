@@ -42,3 +42,4 @@ def test_cleaner_preserves_markdown_tables():
     cleaned = TextCleaner.clean(raw)
     assert "| Service | Status | Latency |" in cleaned
     assert "| API Gateway | Active | 12ms |" in cleaned
+

@@ -56,3 +56,4 @@ def test_chunker_prevents_empty_chunks():
     assert len(chunks) == 1
     assert chunks[0].page_number == 2
     assert "Actual meaningful content here." in chunks[0].content
+

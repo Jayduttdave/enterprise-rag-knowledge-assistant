@@ -50,5 +50,13 @@ class DocumentChunk(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         Index("ix_chunks_document_index", "document_id", "chunk_index"),
         # GIN index for rapid full-text search (PostgreSQL)
         Index("ix_chunks_tsv_content", "tsv_content", postgresql_using="gin"),
+        # HNSW index for approximate nearest neighbor vector search (PostgreSQL + pgvector)
+        Index(
+            "ix_chunks_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+            postgresql_with={"m": 16, "ef_construction": 64},
+        ),
     )
 

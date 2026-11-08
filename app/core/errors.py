@@ -110,6 +110,17 @@ class DocumentProcessingError(AppException):
         )
 
 
+class EmbeddingError(AppException):
+    """Raised when the embedding provider fails to load or generate vectors."""
+
+    def __init__(self, message: str, details: Optional[Dict[str, Any]] = None):
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            details=details or {},
+        )
+
+
 class InsufficientEvidenceError(AppException):
     """Raised when retrieval fails to produce sufficient grounding evidence."""
 

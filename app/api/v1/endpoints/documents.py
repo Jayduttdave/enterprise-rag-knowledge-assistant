@@ -84,3 +84,4 @@ async def delete_document(
         "success": True,
         "message": f"Document '{document_id}' and all associated chunks were successfully deleted.",
     }
+

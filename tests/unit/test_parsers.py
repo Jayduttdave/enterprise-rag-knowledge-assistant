@@ -91,3 +91,4 @@ def test_parser_factory():
 
     with pytest.raises(UnsupportedFileTypeError):
         get_parser("xlsx")
+

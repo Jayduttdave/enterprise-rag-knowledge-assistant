@@ -86,3 +86,4 @@ class DocumentUploadResponse(BaseModel):
     chunk_count: int
     ingestion_duration_ms: float
     message: str
+

@@ -24,3 +24,4 @@ def get_parser(file_type: str) -> BaseParser:
             allowed=list(PARSER_REGISTRY.keys()),
         )
     return parser_cls()
+

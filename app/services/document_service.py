@@ -2,6 +2,7 @@
 
 import time
 import uuid
+from datetime import datetime, timezone
 from typing import List, Optional, Tuple
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +13,7 @@ from app.core.errors import (
     DocumentNotFoundError,
     DocumentProcessingError,
     DuplicateDocumentError,
+    EmbeddingError,
 )
 from app.core.logging import get_logger
 from app.database.models.chunk import DocumentChunk
@@ -26,6 +28,7 @@ from app.schemas.document import (
     DocumentUploadResponse,
     IngestionJobResponse,
 )
+from app.services.embeddings import get_embedding_provider
 
 logger = get_logger(__name__)
 settings = get_settings()
@@ -105,27 +108,49 @@ class DocumentService:
             if not raw_chunks:
                 raise DocumentExtractionError("No valid text chunks could be produced from document.")
 
-            # Map raw chunks to database chunk models
-            chunk_models = [
-                DocumentChunk(
+            # 5. Generate vector embeddings in batches using active embedding provider
+            embedding_provider = get_embedding_provider()
+            chunk_texts = [rc.content for rc in raw_chunks]
+            embeddings = await embedding_provider.embed_texts(chunk_texts)
+
+            # Map raw chunks and their vectors to database chunk models
+            now_iso = datetime.now(timezone.utc).isoformat()
+            chunk_models = []
+            for i, rc in enumerate(raw_chunks):
+                meta = dict(rc.metadata)
+                meta.update(
+                    {
+                        "embedding_provider": embedding_provider.provider_name,
+                        "embedding_model": embedding_provider.model_name,
+                        "embedding_dimension": embedding_provider.dimension,
+                        "embedded_at": now_iso,
+                    }
+                )
+                chunk_model = DocumentChunk(
                     document_id=document.id,
                     chunk_index=rc.chunk_index,
                     content=rc.content,
                     page_number=rc.page_number,
                     token_count=rc.token_count,
-                    chunk_metadata=rc.metadata,
+                    embedding=embeddings[i],
+                    chunk_metadata=meta,
                 )
-                for rc in raw_chunks
-            ]
+                chunk_models.append(chunk_model)
 
-            # Batch insert chunks
+            # Batch insert chunks with embeddings
             self.db.add_all(chunk_models)
 
             # Update document and job records to COMPLETED
             document.status = DocumentStatus.COMPLETED
-            document.doc_metadata.update(parsed_doc.metadata)
-            document.doc_metadata["page_count"] = parsed_doc.total_pages
-            document.doc_metadata["chunk_count"] = len(chunk_models)
+            doc_meta = dict(document.doc_metadata or {})
+            doc_meta.update(parsed_doc.metadata)
+            doc_meta["page_count"] = parsed_doc.total_pages
+            doc_meta["chunk_count"] = len(chunk_models)
+            doc_meta["embedding_provider"] = embedding_provider.provider_name
+            doc_meta["embedding_model"] = embedding_provider.model_name
+            doc_meta["embedding_dimension"] = embedding_provider.dimension
+            doc_meta["embedded_chunks"] = len(chunk_models)
+            document.doc_metadata = doc_meta
 
             job.status = DocumentStatus.COMPLETED
             job.total_chunks = len(chunk_models)
@@ -272,3 +297,96 @@ class DocumentService:
         await self.db.commit()
         logger.info(f"Deleted document {document_id} and associated chunks.")
         return True
+
+    async def embed_document_chunks(
+        self,
+        document_id: uuid.UUID,
+        force: bool = False,
+    ) -> int:
+        """
+        Generate or update embeddings for chunks belonging to a document (Idempotent).
+        
+        Only computes embeddings for chunks that lack vectors, or when force=True,
+        or when the existing vector was produced by a different model/dimension.
+        Returns the count of chunks newly embedded.
+        """
+        # 1. Verify document exists
+        doc_query = select(Document).where(Document.id == document_id)
+        doc = (await self.db.execute(doc_query)).scalar_one_or_none()
+        if doc is None:
+            raise DocumentNotFoundError(document_id=str(document_id))
+
+        # 2. Retrieve all chunks
+        chunks_query = (
+            select(DocumentChunk)
+            .where(DocumentChunk.document_id == document_id)
+            .order_by(DocumentChunk.chunk_index)
+        )
+        chunks = list((await self.db.execute(chunks_query)).scalars().all())
+
+        if not chunks:
+            logger.info(f"Document {document_id} has no chunks to embed.")
+            return 0
+
+        # 3. Determine which chunks require embedding
+        provider = get_embedding_provider()
+        chunks_to_embed: List[DocumentChunk] = []
+
+        for chunk in chunks:
+            needs_embedding = False
+            if force or chunk.embedding is None:
+                needs_embedding = True
+            else:
+                curr_model = chunk.chunk_metadata.get("embedding_model")
+                curr_dim = chunk.chunk_metadata.get("embedding_dimension")
+                if curr_model != provider.model_name or curr_dim != provider.dimension:
+                    needs_embedding = True
+
+            if needs_embedding:
+                chunks_to_embed.append(chunk)
+
+        if not chunks_to_embed:
+            logger.info(
+                f"All {len(chunks)} chunks for document '{doc.filename}' already have valid embeddings "
+                f"matching model '{provider.model_name}' (dim={provider.dimension}). Skipping recalculation."
+            )
+            return 0
+
+        # 4. Batch compute embeddings
+        logger.info(
+            f"Computing embeddings for {len(chunks_to_embed)}/{len(chunks)} chunks "
+            f"of document '{doc.filename}' via {provider.provider_name}:{provider.model_name}"
+        )
+        texts = [c.content for c in chunks_to_embed]
+        embeddings = await provider.embed_texts(texts)
+
+        # 5. Update chunk vectors and metadata
+        now_iso = datetime.now(timezone.utc).isoformat()
+        for idx, chunk in enumerate(chunks_to_embed):
+            chunk.embedding = embeddings[idx]
+            meta = dict(chunk.chunk_metadata or {})
+            meta.update(
+                {
+                    "embedding_provider": provider.provider_name,
+                    "embedding_model": provider.model_name,
+                    "embedding_dimension": provider.dimension,
+                    "embedded_at": now_iso,
+                }
+            )
+            chunk.chunk_metadata = meta
+
+        # 6. Update document level metadata
+        doc_meta = dict(doc.doc_metadata or {})
+        doc_meta.update(
+            {
+                "embedding_provider": provider.provider_name,
+                "embedding_model": provider.model_name,
+                "embedding_dimension": provider.dimension,
+                "embedded_chunks": len(chunks),
+            }
+        )
+        doc.doc_metadata = doc_meta
+
+        await self.db.commit()
+        logger.info(f"Successfully embedded {len(chunks_to_embed)} chunks for document {document_id}")
+        return len(chunks_to_embed)

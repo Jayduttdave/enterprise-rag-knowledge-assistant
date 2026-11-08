@@ -137,3 +137,4 @@ def validate_file(
     sha256_hash = compute_sha256(file_bytes)
 
     return safe_filename, file_extension, sha256_hash, file_size_bytes
+

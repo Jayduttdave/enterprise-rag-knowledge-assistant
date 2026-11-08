@@ -111,3 +111,4 @@ State management is handled transactionally using SQLAlchemy 2.0 Async:
 
 - **Scanned / Image-Only PDFs**: Currently, PDFs without embedded digital text layers (scanned documents) are detected and rejected with an explicit error: *"PDF document contains no extractable text. Scanned documents require an OCR pipeline."*
 - **Future OCR Capability**: When OCR is introduced, Tesseract or Azure AI Vision will be incorporated as an OCR fallback layer for image-only pages without altering the downstream chunking or retrieval contracts.
+

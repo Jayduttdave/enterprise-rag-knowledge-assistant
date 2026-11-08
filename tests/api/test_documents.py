@@ -125,3 +125,4 @@ async def test_document_lifecycle_list_get_delete(async_client: AsyncClient, fix
     # 5. Verify 404 after deletion
     get_after_del = await async_client.get(f"/api/v1/documents/{doc_id}")
     assert get_after_del.status_code == 404
+

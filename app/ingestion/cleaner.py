@@ -62,3 +62,4 @@ class TextCleaner:
 
         # 7. Strip leading and trailing whitespace from the full text block
         return cleaned.strip()
+
