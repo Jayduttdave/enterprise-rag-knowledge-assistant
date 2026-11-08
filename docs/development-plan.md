@@ -9,8 +9,8 @@ This roadmap defines the sequential, iterative execution plan for the **Enterpri
 | Phase | Description | Status | Verification Criteria |
 | :--- | :--- | :---: | :--- |
 | **Phase 0** | Architecture & Planning | **COMPLETED** | Complete architecture diagram, ADRs, directory tree, development plan. |
-| **Phase 1** | Backend Foundation + Database + Docker | **IN PROGRESS** | FastAPI app running, DB configuration, health check with DB probe, Docker setup, pytest passing. |
-| **Phase 2** | Document Ingestion | PENDING | PDF, DOCX, TXT parsing, validation, chunking, metadata preservation. |
+| **Phase 1** | Backend Foundation + Database + Docker | **COMPLETED** | FastAPI app running, DB configuration, health check with DB probe, Docker setup, pytest passing. |
+| **Phase 2** | Document Ingestion | **COMPLETED** | PDF, DOCX, TXT parsing, validation, duplicate check, cleaning, chunking, metadata preservation, API endpoints. |
 | **Phase 3** | Embeddings + pgvector | PENDING | Embedding service abstraction, batching, vector storage, HNSW indexing. |
 | **Phase 4** | Vector Retrieval | PENDING | Dense similarity search, top-K retrieval, distance metrics. |
 | **Phase 5** | Keyword Retrieval | PENDING | PostgreSQL full-text search (`tsvector`, `tsquery`, GIN index). |

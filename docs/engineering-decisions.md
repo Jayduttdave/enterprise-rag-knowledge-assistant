@@ -37,31 +37,31 @@ Dense vector search (semantic retrieval) excels at matching concepts, synonyms, 
 ### Alternatives Considered
 - **Option A: Pure Dense Vector Search**
   - *Cons*: Fails exact keyword recall; prone to semantic drift.
-- **Option B: Pure Lexical Search (BM25 / Full-Text)**
+- **Option B: Pure Lexical Search (PostgreSQL Full-Text / Sparse Lexical Retrieval)**
   - *Cons*: Fails when users ask questions using different vocabulary than the document text (vocabulary mismatch problem).
 - **Option C: Linear Weighted Score Combination ($\alpha \cdot \text{Dense} + (1-\alpha) \cdot \text{Sparse}$)**
-  - *Cons*: Cosine similarity (bounded [0, 1]) and BM25 / `ts_rank_cd` scores have fundamentally different distributions and scales. Normalization is brittle and sensitive to outliers.
+  - *Cons*: Cosine similarity (bounded [0, 1]) and `ts_rank_cd` scores have fundamentally different distributions and scales. Normalization is brittle and sensitive to outliers.
 - **Option D: Reciprocal Rank Fusion (RRF)**
   - *Formula*: $\text{RRF\_Score}(d) = \sum_{m \in M} \frac{1}{k + r_m(d)}$ where $k \approx 60$ and $r_m(d)$ is the rank of document $d$ in system $m$.
   - *Pros*: Scale-invariant; depends purely on relative rank order; battle-tested in information retrieval literature; easily merges multiple heterogeneous retrieval systems without brittle score calibration.
 
 ### Decision
-**Adopt Option D: Hybrid Retrieval with Reciprocal Rank Fusion (RRF)** combining pgvector cosine distance and PostgreSQL `tsvector` full-text search.
+**Adopt Option D: Hybrid Retrieval with Reciprocal Rank Fusion (RRF)** combining pgvector cosine distance and PostgreSQL full-text / sparse lexical retrieval.
 
 ---
 
 ## ADR 003: Cross-Encoder Reranking
 
 ### Context
-First-stage retrieval (vector + BM25) operates as a **bi-encoder** architecture: queries and documents are encoded independently, and similarity is computed via dot products or token overlaps. While computationally fast ($O(1)$ query embedding followed by $O(N)$ index scan), bi-encoders lose token-to-token cross-attention between query terms and candidate sentences.
+First-stage retrieval (vector + sparse lexical search) operates as a **bi-encoder** architecture: queries and documents are encoded independently, and similarity is computed via dot products or token overlaps. While computationally fast ($O(1)$ query embedding followed by $O(N)$ index scan), bi-encoders lose token-to-token cross-attention between query terms and candidate sentences.
 
 ### Alternatives Considered
 - **Option A: Direct Pass to LLM Context**
-  - *Cons*: Irrelevant chunks fill the context window, causing "lost in the middle" attention degradation and higher LLM inference costs.
+  - *Cons*: Irrelevant chunks fill the context window, degrading synthesis quality and increasing LLM inference costs.
 - **Option B: Heuristic Filtering (Cutoff threshold on cosine similarity)**
   - *Cons*: Difficult to establish a static threshold across diverse document domains.
 - **Option C: Cross-Encoder Reranking (`ms-marco-MiniLM-L-6-v2` / BGE-Reranker)**
-  - *Pros*: Evaluates query and candidate text jointly through transformer attention layers, yielding substantially more accurate relevance scores for the top 15 candidates before passing only the top 3–5 to the LLM.
+  - *Pros*: Cross-Encoder Reranking improves candidate ordering by jointly scoring the query and retrieved passages, allowing the most relevant evidence to be prioritized before context construction. This can indirectly reduce the likelihood that highly relevant evidence is buried among less relevant passages.
   - *Configurable*: Allows reranker to be enabled or bypassed for comparative ablation studies.
 
 ### Decision

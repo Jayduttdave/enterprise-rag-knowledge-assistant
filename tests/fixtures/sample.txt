@@ -1,0 +1,10 @@
+# Incident Management Runbook
+
+1. Severity Classifications
+SEV-1: Complete system outage impacting all end users. SLA: 15-minute response.
+SEV-2: Degradation of core functionality with high business impact. SLA: 1-hour response.
+SEV-3: Minor bug or administrative tool issue with valid workaround. SLA: 24-hour response.
+
+2. Escalation Matrix
+On-call primary engineer paged via PagerDuty.
+If unacknowledged within 10 minutes, page escalates to secondary engineer and Engineering Lead.

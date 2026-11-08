@@ -63,6 +63,53 @@ class UnsupportedFileTypeError(AppException):
         )
 
 
+class DocumentTooLargeError(AppException):
+    """Raised when an uploaded document exceeds the configured maximum upload size."""
+
+    def __init__(self, size_bytes: int, max_mb: int):
+        size_mb = round(size_bytes / (1024 * 1024), 2)
+        status_code = getattr(status, "HTTP_413_CONTENT_TOO_LARGE", 413)
+        super().__init__(
+            message=f"File size ({size_mb} MB) exceeds maximum permitted limit ({max_mb} MB)",
+            status_code=status_code,
+            details={"size_bytes": size_bytes, "size_mb": size_mb, "max_mb": max_mb},
+        )
+
+
+class InvalidDocumentError(AppException):
+    """Raised when an uploaded file fails structural or safety validation."""
+
+    def __init__(self, message: str, details: Optional[Dict[str, Any]] = None):
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_400_BAD_REQUEST,
+            details=details or {},
+        )
+
+
+class DocumentExtractionError(AppException):
+    """Raised when text extraction fails on a corrupted or unreadable document."""
+
+    def __init__(self, message: str, details: Optional[Dict[str, Any]] = None):
+        status_code = getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422)
+        super().__init__(
+            message=message,
+            status_code=status_code,
+            details=details or {},
+        )
+
+
+class DocumentProcessingError(AppException):
+    """Raised when internal pipeline stages (cleaning, chunking, storage) fail."""
+
+    def __init__(self, message: str, details: Optional[Dict[str, Any]] = None):
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            details=details or {},
+        )
+
+
 class InsufficientEvidenceError(AppException):
     """Raised when retrieval fails to produce sufficient grounding evidence."""
 

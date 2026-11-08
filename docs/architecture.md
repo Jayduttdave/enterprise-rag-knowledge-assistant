@@ -22,7 +22,7 @@ flowchart TD
         Gateway["API Gateway / Router<br/>• CORS & Rate Limiting<br/>• Request Tracing (UUID)<br/>• Error Handling"]
         DocIngest["Document Ingestion Engine<br/>• MIME Validation<br/>• PyMuPDF / python-docx<br/>• Recursive / Semantic Chunking"]
         EmbedService["Embedding Service<br/>• Sentence-Transformers<br/>• Batch Processing<br/>• Model Abstraction"]
-        Retriever["Hybrid Retrieval Engine<br/>• pgvector Cosine Search<br/>• PostgreSQL tsvector BM25<br/>• Reciprocal Rank Fusion (RRF)"]
+        Retriever["Hybrid Retrieval Engine<br/>• pgvector Cosine Search<br/>• PostgreSQL Full-Text (tsvector)<br/>• Reciprocal Rank Fusion (RRF)"]
         Reranker["Cross-Encoder Reranker<br/>• Relevance Scoring<br/>• Top-K Context Filter"]
         LLMOrchestrator["LLM Orchestration & Guardrails<br/>• Grounding Prompt<br/>• Provider Abstraction (Ollama / Azure / OpenAI)<br/>• Citation Verification"]
         EvalEngine["RAG Evaluation Engine<br/>• Recall@K & MRR<br/>• Faithfulness & Groundedness<br/>• Latency & Cost Tracking"]
@@ -108,12 +108,12 @@ flowchart TD
     Q --> LexQ[Query Lexical Normalization to_tsquery]
 
     EmbedQ --> VecSearch["Dense Vector Search<br/>(pgvector cosine distance <=>)"]
-    LexQ --> BM25Search["Sparse Lexical Search<br/>(PostgreSQL ts_rank_cd)"]
+    LexQ --> SparseSearch["PostgreSQL Full-Text / Sparse Lexical Search<br/>(ts_rank_cd)"]
 
     VecSearch --> VecRank["Vector Candidates (Top 25)"]
-    BM25Search --> BM25Rank["Keyword Candidates (Top 25)"]
+    SparseSearch --> SparseRank["Sparse Keyword Candidates (Top 25)"]
 
-    VecRank & BM25Rank --> RRF["Reciprocal Rank Fusion (RRF)<br/>Score = SUM( 1 / (k + rank_i) )"]
+    VecRank & SparseRank --> RRF["Reciprocal Rank Fusion (RRF)<br/>Score = SUM( 1 / (k + rank_i) )"]
     RRF --> CandSet["Fused Candidates (Top 15)"]
 
     CandSet --> Reranker["Cross-Encoder Reranker<br/>(Scores query-chunk pairs jointly)"]

@@ -3,8 +3,8 @@
 import enum
 import uuid
 from typing import Any, Dict, List, Optional
-from sqlalchemy import BigInteger, Enum, ForeignKey, Integer, String, Text
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy import BigInteger, Enum, ForeignKey, Integer, JSON, String, Text, Uuid
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
@@ -32,7 +32,11 @@ class Document(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         nullable=False,
         index=True,
     )
-    doc_metadata: Mapped[Dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
+    doc_metadata: Mapped[Dict[str, Any]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"),
+        default=dict,
+        nullable=False,
+    )
 
     # Relationships
     chunks: Mapped[List["DocumentChunk"]] = relationship(
@@ -54,7 +58,7 @@ class IngestionJob(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "ingestion_jobs"
 
     document_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
+        Uuid(as_uuid=True),
         ForeignKey("documents.id", ondelete="CASCADE"),
         nullable=False,
         index=True,

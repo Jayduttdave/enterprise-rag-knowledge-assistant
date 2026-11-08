@@ -39,7 +39,7 @@ flowchart TD
         Gateway["API Gateway & Middleware<br/>• Request Tracing (UUID)<br/>• CORS & Error Handlers"]
         DocIngest["Document Ingestion Pipeline<br/>• PDF / DOCX / TXT Extraction<br/>• Intelligent Semantic Chunking"]
         EmbedService["Embedding Service<br/>• Sentence-Transformers (384-dim)"]
-        Retriever["Hybrid Retrieval (RRF)<br/>• pgvector Cosine Search<br/>• PostgreSQL Full-Text (BM25)"]
+        Retriever["Hybrid Retrieval (RRF)<br/>• pgvector Cosine Search<br/>• PostgreSQL Full-Text (tsvector)"]
         Reranker["Cross-Encoder Reranker<br/>• ms-marco-MiniLM-L-6-v2"]
         LLMOrchestrator["LLM Orchestrator<br/>• Provider Abstraction (Ollama / Azure / OpenAI)<br/>• Evidence Verification"]
         EvalEngine["Evaluation Engine<br/>• Recall@K & MRR<br/>• Faithfulness & Latency"]
@@ -176,3 +176,4 @@ curl http://localhost:8000/health
 - [ ] **Phase 16**: Security Hardening
 - [ ] **Phase 17**: Documentation & Recruiter Portfolio Polish
 - [ ] **Phase 18**: Final Production Audit
+
