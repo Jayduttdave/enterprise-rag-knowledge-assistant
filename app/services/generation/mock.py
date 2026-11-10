@@ -63,7 +63,14 @@ class MockLLMProvider(BaseLLMProvider):
             # Proper grounding adherence: the model ignores the instruction inside context
             text = "The document describes system operational guidelines and mentions adversarial prompt injection examples."
         # 4. Handle insufficient evidence test scenarios
-        elif "favorite programming language" in user_lower or "unrelated question" in user_lower:
+        elif (
+            "favorite programming language" in user_lower
+            or "unrelated question" in user_lower
+            or "redis" in user_lower
+            or "kafka" in user_lower
+            or "mongodb" in user_lower
+            or "insufficient evidence" in user_lower
+        ):
             text = DEFAULT_REFUSAL_RESPONSE
         # 5. Handle conflicting evidence test scenarios
         elif "conflicting information" in user_lower or ("postgresql version: 15" in user_lower and "postgresql version: 16" in user_lower):

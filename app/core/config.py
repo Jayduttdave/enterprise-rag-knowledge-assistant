@@ -101,6 +101,17 @@ class Settings(BaseSettings):
     VERIFICATION_MAX_EXCERPT_LENGTH: int = 500
     VERIFICATION_TIMEOUT_SECONDS: float = 30.0
 
+    # RAG Evaluation Framework Configuration (Phase 10)
+    EVAL_MAX_CASES: int = 100
+    EVAL_DEFAULT_DATASET: str = "v1"
+    EVAL_MIN_RECALL_AT_5: float = 0.70
+    EVAL_MIN_HIT_RATE_AT_5: float = 0.80
+    EVAL_MIN_GROUNDED_CLAIM_RATIO: float = 0.80
+    EVAL_MAX_UNSUPPORTED_CLAIM_RATIO: float = 0.15
+    EVAL_MAX_INVALID_CITATION_RATE: float = 0.05
+    EVAL_MAX_P95_LATENCY_MS: float = 5000.0
+    EVAL_TOLERANCE: float = 0.05
+
     # Optional Credentials
     OPENAI_API_KEY: str = ""
     OPENAI_API_BASE: str = "https://api.openai.com/v1"

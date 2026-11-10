@@ -268,3 +268,15 @@ erDiagram
 3. **No Secret Leakage**: Zero API keys or internal credentials logged or committed; environment configuration verified at application startup.
 4. **Resilient Health Probes**: `GET /health` tests actual database connectivity (`SELECT 1`), verifies the `vector` extension, and reports component readiness.
 
+---
+
+## 8. Evaluation Framework & Quality Guardrails
+
+The system integrates an automated evaluation engine for continuous quality assurance and regression detection:
+- **Comprehensive Reference**: Detailed metrics, mathematical formulations, and strategy ablations are documented in [`docs/rag-evaluation.md`](file:///d:/ENTERPRISE%20RAG%20KNOWLEDGE%20ASSISTANT/docs/rag-evaluation.md).
+- **Retrieval Metrics**: Recall@K, Precision@K, Hit Rate@K, MRR, and NDCG@K.
+- **Evidence Faithfulness**: Claim-level groundedness, unsupported claim ratios, refusal accuracy, and contradiction detection.
+- **Citation Precision**: Verification of inline source markers against retrieved context.
+- **Regression Guardrails**: Automated CI quality gates asserting metrics against configurable thresholds.
+
+

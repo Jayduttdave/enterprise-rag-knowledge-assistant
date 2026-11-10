@@ -18,7 +18,7 @@ This roadmap defines the sequential, iterative execution plan for the **Enterpri
 | **Phase 7** | Cross-Encoder Reranking | **COMPLETED** | Cross-Encoder precision reranker (`ms-marco-MiniLM-L-6-v2`), batched async inference, score calibration, top-K context filtering. |
 | **Phase 8** | LLM Generation & Grounding | **COMPLETED** | Provider abstraction (Ollama, OpenAI, Azure, Mock), strict grounding prompt, refusal short-circuit, prompt injection defense, context assembler with token budgeting, `POST /api/v1/ask`. |
 | **Phase 9** | Citations & Source Verification | **COMPLETED** | Independent claim extraction, citation parsing & normalization, source ID validation, evidence support verification, contradiction detection, authentic excerpt matching, deterministic status rules, `POST /api/v1/ask/verified`. |
-| **Phase 10** | Evaluation Pipeline | PENDING | Recall@K, MRR, Faithfulness, latency benchmarking, comparative report. |
+| **Phase 10** | Evaluation Pipeline | **COMPLETED** | Multi-metric evaluation (Recall@K, Hit Rate, MRR, NDCG@K, Faithfulness, Citation Coverage, Refusal Accuracy, Latency distributions), regression gates, strategy ablation comparison matrix, JSON & Markdown reports (`docs/rag-evaluation.md`). |
 | **Phase 11** | Production REST API | PENDING | Full OpenAPI spec, CRUD documents, search, chat, evaluation endpoints. |
 | **Phase 12** | Enterprise Frontend UI | PENDING | Modern responsive web app (Chat, Docs, Search Inspector, Eval dashboard). |
 | **Phase 13** | Automated Testing & QA | PENDING | Unit, integration, failure modes, contract tests. |

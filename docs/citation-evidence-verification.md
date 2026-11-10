@@ -282,3 +282,4 @@ If $\text{total claims} = 0$, $\text{coverage} = 0.0$.
 3. **Request-Time Execution**: Phase 9 does not persist verification results to the relational database; reports are request-time payloads.
 4. **Evaluation Framework (Phase 10)**: Automated evaluation benchmarks (RAGAS faithfulness, context recall datasets) are deferred to Phase 10.
 5. **Frontend UI (Phase 12)**: Interactive claim inspection badges and citation popups in the web interface are deferred to Phase 12.
+
