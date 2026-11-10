@@ -94,6 +94,13 @@ class Settings(BaseSettings):
     LLM_MAX_CONTEXT_CHUNKS: int = 5
     LLM_MAX_CONTEXT_TOKENS: int = 4000
 
+    # Citation & Evidence Verification Configuration (Phase 9)
+    VERIFICATION_ENABLED: bool = True
+    VERIFICATION_MAX_CLAIMS: int = 10
+    VERIFICATION_MAX_EVIDENCE_PER_CLAIM: int = 5
+    VERIFICATION_MAX_EXCERPT_LENGTH: int = 500
+    VERIFICATION_TIMEOUT_SECONDS: float = 30.0
+
     # Optional Credentials
     OPENAI_API_KEY: str = ""
     OPENAI_API_BASE: str = "https://api.openai.com/v1"

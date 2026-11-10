@@ -152,7 +152,7 @@ sequenceDiagram
     end
 ```
 
-*For detailed architectural specifications, strict grounding contracts, prompt injection defenses, provider abstractions, token budgeting, and empirical latency benchmarks for the generation pipeline, refer to [Grounded Generation Specification](grounded-generation.md).*
+*For detailed architectural specifications, strict grounding contracts, prompt injection defenses, provider abstractions, token budgeting, and empirical latency benchmarks for the generation pipeline, refer to [Grounded Generation Specification](grounded-generation.md). For independent claim extraction, citation validation, authentic excerpt matching, contradiction detection, and citation coverage rules, refer to [Citation & Evidence Verification Specification](citation-evidence-verification.md).*
 
 ---
 

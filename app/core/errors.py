@@ -157,6 +157,24 @@ class LLMProviderUnavailableError(AppException):
         )
 
 
+class VerificationError(AppException):
+    """Raised when an unrecoverable failure occurs in citation or evidence verification."""
+
+    def __init__(self, message: str, details: Optional[Dict[str, Any]] = None):
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            details=details or {},
+        )
+
+
+class ClaimExtractionError(VerificationError):
+    """Raised when claim extraction fails or produces unparseable output."""
+
+    def __init__(self, message: str, details: Optional[Dict[str, Any]] = None):
+        super().__init__(message=message, details=details or {})
+
+
 class QueryValidationError(AppException):
     """Raised when search query or parameters fail validation."""
 
