@@ -4,15 +4,45 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.session import get_db
 from app.schemas.retrieval import (
+    HybridSearchRequest,
+    HybridSearchResponse,
     LexicalSearchRequest,
     LexicalSearchResponse,
     VectorSearchRequest,
     VectorSearchResponse,
 )
+from app.services.retrieval.hybrid import HybridRetriever
 from app.services.retrieval.lexical import LexicalRetriever
 from app.services.retrieval.vector import VectorRetriever
 
 router = APIRouter(prefix="/search", tags=["Search & Retrieval"])
+
+
+@router.post(
+    "/hybrid",
+    response_model=HybridSearchResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Hybrid retrieval with Reciprocal Rank Fusion",
+    description=(
+        "Execute hybrid retrieval combining dense semantic vector search (pgvector) "
+        "and sparse lexical search (PostgreSQL tsvector) using Reciprocal Rank Fusion (RRF). "
+        "Ranks candidates using 1-based rank reciprocals (1 / (rrf_k + rank)), balancing conceptual "
+        "relevance and exact keyword/identifier matches without relying on raw score normalization."
+    ),
+)
+async def hybrid_search(
+    request: HybridSearchRequest,
+    db: AsyncSession = Depends(get_db),
+) -> HybridSearchResponse:
+    """Execute hybrid retrieval combining vector and lexical search via Reciprocal Rank Fusion."""
+    retriever = HybridRetriever(db=db)
+    return await retriever.search(
+        query=request.query,
+        top_k=request.top_k,
+        document_id=request.document_id,
+        candidate_k=request.candidate_k,
+        rrf_k=request.rrf_k,
+    )
 
 
 @router.post(

@@ -16,6 +16,8 @@ from sqlalchemy.ext.asyncio import (
 os.environ["ENVIRONMENT"] = "test"
 os.environ["LOG_LEVEL"] = "WARNING"
 os.environ["LOG_FORMAT"] = "console"
+os.environ["HF_HUB_OFFLINE"] = "1"
+os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
 from app.core.config import get_settings
 from app.database.models import Base

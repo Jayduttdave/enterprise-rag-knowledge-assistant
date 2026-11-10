@@ -175,3 +175,127 @@ class LexicalSearchResponse(BaseModel):
         None,
         description="Time spent executing full-text query against database in milliseconds",
     )
+
+
+# ==============================================================================
+# Hybrid Retrieval + Reciprocal Rank Fusion (RRF) Schemas (Phase 6)
+# ==============================================================================
+
+
+class HybridSearchRequest(BaseModel):
+    """Request payload for hybrid retrieval combining vector and lexical search with RRF."""
+
+    query: str = Field(
+        ...,
+        min_length=1,
+        max_length=2000,
+        description="Search query text for hybrid retrieval",
+        examples=["PostgreSQL 16 HNSW index tuning"],
+    )
+    top_k: int = Field(
+        default=5,
+        ge=1,
+        le=100,
+        description="Maximum number of fused candidates to return (1-100)",
+        examples=[5],
+    )
+    document_id: Optional[uuid.UUID] = Field(
+        default=None,
+        description="Optional document UUID to scope retrieval to a specific document",
+        examples=[None],
+    )
+    candidate_k: Optional[int] = Field(
+        default=None,
+        ge=1,
+        le=100,
+        description="Number of candidate chunks to retrieve from each retriever before fusion (default: 20)",
+        examples=[20],
+    )
+    rrf_k: Optional[int] = Field(
+        default=None,
+        ge=1,
+        le=1000,
+        description="Reciprocal Rank Fusion smoothing parameter k (default: 60)",
+        examples=[60],
+    )
+
+    @field_validator("query")
+    @classmethod
+    def validate_query_not_empty(cls, v: str) -> str:
+        stripped = v.strip()
+        if not stripped:
+            raise ValueError("Search query cannot be empty or contain only whitespace.")
+        return stripped
+
+
+class HybridSearchResult(BaseModel):
+    """Individual candidate chunk ranked via Reciprocal Rank Fusion (RRF)."""
+
+    chunk_id: uuid.UUID = Field(..., description="Unique UUID of the retrieved chunk")
+    document_id: uuid.UUID = Field(..., description="UUID of the parent document")
+    document_filename: str = Field(..., description="Original or sanitized filename of parent document")
+    content: str = Field(..., description="Cleaned chunk text content")
+    page_number: Optional[int] = Field(None, description="1-indexed source document page number if available")
+    chunk_index: int = Field(..., description="0-indexed position of chunk within the document")
+    token_count: int = Field(default=0, description="Estimated token count of chunk content")
+    score: float = Field(
+        ...,
+        description="Final Reciprocal Rank Fusion score (RRF(d) = SUM(1 / (k + rank))). Higher indicates stronger fused relevance.",
+    )
+    rrf_score: float = Field(
+        ...,
+        description="Reciprocal Rank Fusion score identical to score for explicit provenance.",
+    )
+    vector_rank: Optional[int] = Field(
+        None,
+        description="1-based rank position in dense vector retrieval results (None if not retrieved by vector search).",
+    )
+    lexical_rank: Optional[int] = Field(
+        None,
+        description="1-based rank position in sparse lexical retrieval results (None if not retrieved by lexical search).",
+    )
+    vector_score: Optional[float] = Field(
+        None,
+        description="Original cosine similarity score from dense vector search (informational only; not used in RRF calculation).",
+    )
+    lexical_score: Optional[float] = Field(
+        None,
+        description="Original ts_rank_cd score from sparse lexical search (informational only; not used in RRF calculation).",
+    )
+    sources: List[str] = Field(
+        default_factory=list,
+        description="Retrieval sources that identified this candidate: ['vector'], ['lexical'], or ['vector', 'lexical'].",
+    )
+    metadata: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="Arbitrary chunk-level metadata including headers or structural markers",
+    )
+
+    model_config = {"from_attributes": True}
+
+    @computed_field
+    @property
+    def text(self) -> str:
+        """Alias for content providing consistent interface for downstream consumers."""
+        return self.content
+
+
+class HybridSearchResponse(BaseModel):
+    """Response payload containing fused hybrid retrieval candidates and execution telemetry."""
+
+    query: str = Field(..., description="The original search query executed")
+    total_results: int = Field(..., description="Count of fused chunks returned")
+    results: List[HybridSearchResult] = Field(default_factory=list, description="Ranked list of fused candidates")
+    latency_ms: float = Field(..., description="Total hybrid retrieval latency in milliseconds")
+    vector_latency_ms: Optional[float] = Field(
+        None,
+        description="Time spent executing vector retrieval in milliseconds",
+    )
+    lexical_latency_ms: Optional[float] = Field(
+        None,
+        description="Time spent executing lexical retrieval in milliseconds",
+    )
+    fusion_latency_ms: Optional[float] = Field(
+        None,
+        description="Time spent computing Reciprocal Rank Fusion and sorting in milliseconds",
+    )

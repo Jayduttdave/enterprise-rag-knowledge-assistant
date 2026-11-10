@@ -68,6 +68,10 @@ class Settings(BaseSettings):
     RETRIEVAL_TOP_K: int = 5
     RETRIEVAL_MIN_SIMILARITY: Optional[float] = None
 
+    # Hybrid Retrieval & RRF Configuration (Phase 6)
+    HYBRID_CANDIDATE_K: int = 20
+    RRF_K: int = 60
+
     # Reranking
     RERANKER_ENABLED: bool = True
     RERANKER_MODEL: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
