@@ -84,11 +84,15 @@ class Settings(BaseSettings):
     RERANKER_MAX_LENGTH: int = 512
     RERANKER_DEVICE: str = "cpu"
 
-    # LLM Settings
-    LLM_PROVIDER: Literal["ollama", "openai", "azure_openai"] = "ollama"
+    # Grounded LLM Generation Configuration (Phase 8)
+    LLM_ENABLED: bool = True
+    LLM_PROVIDER: str = "ollama"
     LLM_MODEL: str = "llama3:8b"
     LLM_TEMPERATURE: float = 0.0
     LLM_MAX_TOKENS: int = 1024
+    LLM_TIMEOUT_SECONDS: float = 60.0
+    LLM_MAX_CONTEXT_CHUNKS: int = 5
+    LLM_MAX_CONTEXT_TOKENS: int = 4000
 
     # Optional Credentials
     OPENAI_API_KEY: str = ""

@@ -152,6 +152,8 @@ sequenceDiagram
     end
 ```
 
+*For detailed architectural specifications, strict grounding contracts, prompt injection defenses, provider abstractions, token budgeting, and empirical latency benchmarks for the generation pipeline, refer to [Grounded Generation Specification](grounded-generation.md).*
+
 ---
 
 ## 4. Database Architecture & Schema

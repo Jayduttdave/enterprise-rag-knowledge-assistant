@@ -132,6 +132,31 @@ class RerankingError(AppException):
         )
 
 
+class LLMGenerationError(AppException):
+    """Raised when the LLM provider fails during inference, timeouts, or invalid configuration."""
+
+    def __init__(self, message: str, details: Optional[Dict[str, Any]] = None):
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            details=details or {},
+        )
+
+
+class LLMProviderUnavailableError(AppException):
+    """Raised when the configured LLM provider service cannot be reached or is not running."""
+
+    def __init__(self, provider: str, message: Optional[str] = None, details: Optional[Dict[str, Any]] = None):
+        msg = message or f"LLM provider service '{provider}' is unavailable or not responding."
+        details_dict = details or {}
+        details_dict["provider"] = provider
+        super().__init__(
+            message=msg,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            details=details_dict,
+        )
+
+
 class QueryValidationError(AppException):
     """Raised when search query or parameters fail validation."""
 
