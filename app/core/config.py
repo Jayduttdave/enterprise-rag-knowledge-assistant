@@ -72,10 +72,17 @@ class Settings(BaseSettings):
     HYBRID_CANDIDATE_K: int = 20
     RRF_K: int = 60
 
-    # Reranking
+    # Cross-Encoder Reranking Configuration (Phase 7)
     RERANKER_ENABLED: bool = True
+    RERANKER_PROVIDER: str = "cross-encoder"
     RERANKER_MODEL: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    RERANKER_MODEL_NAME: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    RERANKER_TOP_K: int = 5
     RERANKER_TOP_N: int = 5
+    RERANKER_CANDIDATE_K: int = 20
+    RERANKER_BATCH_SIZE: int = 16
+    RERANKER_MAX_LENGTH: int = 512
+    RERANKER_DEVICE: str = "cpu"
 
     # LLM Settings
     LLM_PROVIDER: Literal["ollama", "openai", "azure_openai"] = "ollama"

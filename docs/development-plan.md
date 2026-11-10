@@ -15,7 +15,7 @@ This roadmap defines the sequential, iterative execution plan for the **Enterpri
 | **Phase 4** | Vector Retrieval | **COMPLETED** | Dense similarity search, pgvector `<=>` cosine distance, HNSW indexing, top-K, document filtering, thresholding, API endpoints. |
 | **Phase 5** | Keyword Retrieval | **COMPLETED** | PostgreSQL native full-text search (`tsvector`, GIN index, `websearch_to_tsquery`, `ts_rank_cd`, exact/rare token retrieval). |
 | **Phase 6** | Hybrid Retrieval | **COMPLETED** | Reciprocal Rank Fusion (RRF) combining dense and sparse search, candidate pool sizing, deterministic tie-breaking. |
-| **Phase 7** | Cross-Encoder Reranking | PENDING | Configurable reranker, score calibration, top-K context filtering. |
+| **Phase 7** | Cross-Encoder Reranking | **COMPLETED** | Cross-Encoder precision reranker (`ms-marco-MiniLM-L-6-v2`), batched async inference, score calibration, top-K context filtering. |
 | **Phase 8** | LLM Generation & Grounding | PENDING | Provider abstraction (Ollama, OpenAI, Azure), structured output, refusal mechanism. |
 | **Phase 9** | Citations & Source Verification | PENDING | Chunk-level citations, page number mapping, quote verification. |
 | **Phase 10** | Evaluation Pipeline | PENDING | Recall@K, MRR, Faithfulness, latency benchmarking, comparative report. |

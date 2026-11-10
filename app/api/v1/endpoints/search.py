@@ -8,14 +8,44 @@ from app.schemas.retrieval import (
     HybridSearchResponse,
     LexicalSearchRequest,
     LexicalSearchResponse,
+    RerankedSearchRequest,
+    RerankedSearchResponse,
     VectorSearchRequest,
     VectorSearchResponse,
 )
 from app.services.retrieval.hybrid import HybridRetriever
 from app.services.retrieval.lexical import LexicalRetriever
+from app.services.retrieval.reranked import RerankedRetriever
 from app.services.retrieval.vector import VectorRetriever
 
 router = APIRouter(prefix="/search", tags=["Search & Retrieval"])
+
+
+@router.post(
+    "/reranked",
+    response_model=RerankedSearchResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Cross-encoder reranked retrieval",
+    description=(
+        "Execute two-stage precision retrieval: First retrieves a deep candidate pool "
+        "via hybrid search (pgvector semantic similarity + PostgreSQL tsvector full-text + RRF), "
+        "then applies a cross-encoder model (e.g. cross-encoder/ms-marco-MiniLM-L-6-v2) to jointly "
+        "score (query, chunk) pairs with full self-attention, returning high-precision top-k results."
+    ),
+)
+async def reranked_search(
+    request: RerankedSearchRequest,
+    db: AsyncSession = Depends(get_db),
+) -> RerankedSearchResponse:
+    """Execute two-stage hybrid retrieval with cross-encoder precision reranking."""
+    retriever = RerankedRetriever(db=db)
+    return await retriever.search(
+        query=request.query,
+        top_k=request.top_k,
+        document_id=request.document_id,
+        candidate_k=request.candidate_k,
+        rrf_k=request.rrf_k,
+    )
 
 
 @router.post(

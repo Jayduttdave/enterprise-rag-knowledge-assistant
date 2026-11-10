@@ -121,6 +121,17 @@ class EmbeddingError(AppException):
         )
 
 
+class RerankingError(AppException):
+    """Raised when the cross-encoder reranker fails to load, initialize, or execute inference."""
+
+    def __init__(self, message: str, details: Optional[Dict[str, Any]] = None):
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            details=details or {},
+        )
+
+
 class QueryValidationError(AppException):
     """Raised when search query or parameters fail validation."""
 
