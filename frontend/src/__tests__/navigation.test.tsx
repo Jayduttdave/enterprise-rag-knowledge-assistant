@@ -44,3 +44,4 @@ describe("Navigation & App Layout", () => {
     expect(screen.getByTitle(/Switch to light mode/i)).toBeInTheDocument();
   });
 });
+

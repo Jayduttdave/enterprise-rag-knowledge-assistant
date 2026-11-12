@@ -15,6 +15,7 @@ import {
   Sidebar,
   X,
   Command,
+  Settings,
 } from "lucide-react";
 import { useTheme } from "@/components/theme/ThemeProvider";
 
@@ -106,6 +107,16 @@ export function CommandPalette() {
       icon: BarChart3,
       action: () => {
         router.push("/evaluation");
+        setIsOpen(false);
+      },
+    },
+    {
+      id: "nav-settings",
+      title: "Open Settings (System Configuration)",
+      category: "Navigation",
+      icon: Settings,
+      action: () => {
+        router.push("/settings");
         setIsOpen(false);
       },
     },
@@ -234,3 +245,4 @@ export function CommandPalette() {
     </div>
   );
 }
+

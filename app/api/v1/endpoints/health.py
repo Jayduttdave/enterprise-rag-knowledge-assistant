@@ -127,3 +127,4 @@ async def get_service_info() -> ServiceInfoResponse:
             "rate_limiting": settings.RATE_LIMIT_ENABLED,
         },
     )
+

@@ -117,3 +117,4 @@ export function StatusIndicator({ health, isLoading }: StatusIndicatorProps) {
     </div>
   );
 }
+

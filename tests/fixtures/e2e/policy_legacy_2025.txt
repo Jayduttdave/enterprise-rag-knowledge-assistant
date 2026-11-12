@@ -1,0 +1,4 @@
+Northstar Technologies Remote Access Guidelines (Version 2025.1)
+
+Section 4.1: Remote Access VPN Session Duration
+Employees connecting to corporate networks through client VPN profiles are granted a standard session window. Inactive remote access VPN sessions expire automatically after eight (8) hours of continuous inactivity, requiring re-authentication using corporate credentials.

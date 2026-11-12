@@ -1,0 +1,13 @@
+Northstar Technologies Data Retention and Archival Policy (Standard-DR-2026)
+
+Section 1: Scope and Applicability
+This policy applies to all customer records, transaction logs, and internal enterprise data managed across Northstar Technologies infrastructure.
+
+Section 2: Customer Financial Records
+All customer financial transaction logs, billing statements, tax invoices, and payment audit trails must be retained for exactly seven (7) years following account termination. Destruction prior to the 7-year statutory period requires formal written authorization from the Chief Compliance Officer.
+
+Section 3: System Access and Audit Logs
+All infrastructure access logs, database query audit trails, API invocation telemetry, and SSH access logs must be retained in immutable cold storage for exactly three (3) years.
+
+Section 4: Customer Support Communications
+Standard non-transactional customer support tickets, email inquiries, and general correspondence are retained for ninety (90) days following ticket resolution, after which they are purged automatically from customer service databases.

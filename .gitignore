@@ -88,6 +88,9 @@ frontend/out/
 frontend/build/
 frontend/dist/
 frontend/.env.local
+frontend/test-results/
+frontend/playwright-report/
+*.tsbuildinfo
 
 # Data storage artifacts (keep samples, ignore raw large dumps)
 data/documents/*

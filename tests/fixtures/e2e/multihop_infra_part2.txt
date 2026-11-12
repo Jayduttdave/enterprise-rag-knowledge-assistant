@@ -1,0 +1,3 @@
+Northstar Disaster Recovery & Backup Runbook - Part 2
+
+For production cluster CLUSTER-DELTA-4, continuous disaster recovery mandates asynchronous snapshot geo-replication to AWS region ap-south-2 (Hyderabad). Incremental replication sync cycles occur every six (6) hours, guaranteeing a Recovery Point Objective (RPO) under 6 hours and a Recovery Time Objective (RTO) under 30 minutes.

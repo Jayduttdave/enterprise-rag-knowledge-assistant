@@ -64,6 +64,7 @@ describe("SearchLabPage (Retrieval Playground)", () => {
       reranker_model: "cross-encoder/ms-marco-MiniLM-L-6-v2",
       candidate_pool_size: 20,
       rerank_duration_ms: 24.5,
+      latencyMs: 24.5,
     });
 
     renderSearch();
@@ -79,3 +80,4 @@ describe("SearchLabPage (Retrieval Playground)", () => {
     expect(screen.getByText("source: both")).toBeInTheDocument();
   });
 });
+

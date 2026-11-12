@@ -22,3 +22,4 @@ export const healthApi = {
     return res.data;
   },
 };
+

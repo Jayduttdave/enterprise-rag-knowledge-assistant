@@ -56,3 +56,4 @@ describe("apiClient", () => {
     await expect(apiClient("/health")).rejects.toThrowError("Connection failure: Failed to fetch");
   });
 });
+

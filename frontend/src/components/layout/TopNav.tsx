@@ -90,6 +90,7 @@ export function TopNav({ onToggleMobileMenu, isMobileMenuOpen }: TopNavProps) {
         {/* Theme Toggle Button */}
         <button
           onClick={toggleTheme}
+          aria-label="Toggle theme"
           className="rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
           title={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} mode`}
         >
@@ -99,3 +100,4 @@ export function TopNav({ onToggleMobileMenu, isMobileMenuOpen }: TopNavProps) {
     </header>
   );
 }
+
