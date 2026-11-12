@@ -227,3 +227,4 @@ Every run automatically writes two timestamped artifacts to `evaluation/reports/
 1. **Synthetic Offline LLM Provider**: During unit and CI runs without a live Ollama daemon, generation metrics reflect the deterministic `MockLLMProvider`. Production benchmarking requires live Ollama or OpenAI endpoints.
 2. **In-Memory SQLite Vector Emulation**: Offline unit test runners use SQLite with cosine distance emulation. Production evaluations run directly against PostgreSQL 16 with native pgvector HNSW indexing.
 3. **Chunk-Level Ground Truth Granularity**: Certain multi-hop queries currently rely on document-level relevance fallbacks when chunk boundaries shift between ingestion runs.
+

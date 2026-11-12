@@ -1,8 +1,12 @@
 """Document ingestion and lifecycle management API endpoints."""
 
+from typing import Optional
 import uuid
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.core.auth import AuthenticatedPrincipal, require_authenticated_user
+from app.core.config import get_settings
+from app.core.rate_limit import rate_limit
 from app.database.session import get_db
 from app.schemas.document import (
     DocumentDetailResponse,
@@ -12,10 +16,11 @@ from app.schemas.document import (
 from app.services.document_service import DocumentService
 
 router = APIRouter(prefix="/documents", tags=["Documents & Ingestion"])
+settings = get_settings()
 
 
 @router.post(
-    "/upload",
+    "",
     response_model=DocumentUploadResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Upload and ingest a document",
@@ -23,10 +28,21 @@ router = APIRouter(prefix="/documents", tags=["Documents & Ingestion"])
         "Upload a PDF, DOCX, or TXT file for validation, text extraction, intelligent chunking, "
         "and metadata persistence. Duplicate files are detected and rejected via SHA256 hashing."
     ),
+    dependencies=[Depends(rate_limit(tier="expensive"))],
+)
+@router.post(
+    "/upload",
+    response_model=DocumentUploadResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload and ingest a document (legacy alias)",
+    description="Upload a document file (backward-compatible alias for POST /api/v1/documents).",
+    include_in_schema=False,
+    dependencies=[Depends(rate_limit(tier="expensive"))],
 )
 async def upload_document(
     file: UploadFile = File(..., description="Document file to upload (PDF, DOCX, TXT)"),
     db: AsyncSession = Depends(get_db),
+    user: AuthenticatedPrincipal = Depends(require_authenticated_user),
 ) -> DocumentUploadResponse:
     """Upload and process a document file."""
     file_bytes = await file.read()
@@ -42,15 +58,25 @@ async def upload_document(
     response_model=DocumentListResponse,
     summary="List ingested documents",
     description="Retrieve paginated list of all ingested documents with total chunk counts.",
+    dependencies=[Depends(rate_limit(tier="default"))],
 )
 async def list_documents(
-    skip: int = Query(0, ge=0, description="Number of documents to skip"),
-    limit: int = Query(50, ge=1, le=100, description="Max documents to return"),
+    skip: int = Query(0, ge=0, description="Offset: number of documents to skip"),
+    limit: int = Query(50, ge=1, le=100, description="Limit: max documents to return"),
+    page: Optional[int] = Query(None, ge=1, description="Alternative 1-indexed page number"),
+    page_size: Optional[int] = Query(None, ge=1, le=100, description="Alternative page size"),
     db: AsyncSession = Depends(get_db),
+    user: AuthenticatedPrincipal = Depends(require_authenticated_user),
 ) -> DocumentListResponse:
     """List documents with pagination."""
+    effective_limit = page_size if page_size is not None else limit
+    if page is not None:
+        effective_skip = (page - 1) * effective_limit
+    else:
+        effective_skip = skip
+
     service = DocumentService(db)
-    return await service.list_documents(skip=skip, limit=limit)
+    return await service.list_documents(skip=effective_skip, limit=effective_limit)
 
 
 @router.get(
@@ -58,10 +84,14 @@ async def list_documents(
     response_model=DocumentDetailResponse,
     summary="Get document details",
     description="Retrieve detailed metadata, ingestion state, and statistics for a specific document.",
+    dependencies=[
+        Depends(rate_limit(max_requests=settings.RATE_LIMIT_DEFAULT_REQUESTS, window_seconds=settings.RATE_LIMIT_DEFAULT_WINDOW_SECONDS))
+    ],
 )
 async def get_document(
     document_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    user: AuthenticatedPrincipal = Depends(require_authenticated_user),
 ) -> DocumentDetailResponse:
     """Get document details by UUID."""
     service = DocumentService(db)
@@ -72,10 +102,14 @@ async def get_document(
     "/{document_id}",
     summary="Delete a document",
     description="Permanently delete a document and cascade delete all associated chunks and ingestion jobs.",
+    dependencies=[
+        Depends(rate_limit(max_requests=settings.RATE_LIMIT_DEFAULT_REQUESTS, window_seconds=settings.RATE_LIMIT_DEFAULT_WINDOW_SECONDS))
+    ],
 )
 async def delete_document(
     document_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    user: AuthenticatedPrincipal = Depends(require_authenticated_user),
 ) -> dict:
     """Delete a document by UUID."""
     service = DocumentService(db)
@@ -84,4 +118,3 @@ async def delete_document(
         "success": True,
         "message": f"Document '{document_id}' and all associated chunks were successfully deleted.",
     }
-

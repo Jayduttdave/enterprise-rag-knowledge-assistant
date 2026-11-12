@@ -47,6 +47,20 @@ class Settings(BaseSettings):
     DATABASE_POOL_SIZE: int = 10
     DATABASE_MAX_OVERFLOW: int = 20
     DATABASE_POOL_TIMEOUT: int = 30
+    DATABASE_POOL_RECYCLE: int = 1800
+
+    # API & Security Hardening Configuration (Phase 11)
+    API_REQUEST_TIMEOUT_SECONDS: float = 60.0
+    MAX_JSON_PAYLOAD_BYTES: int = 2 * 1024 * 1024  # 2 MB
+    AUTH_ENABLED: bool = False
+    API_KEYS: List[str] = []
+    API_KEY_HEADER: str = "X-API-Key"
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_DEFAULT_REQUESTS: int = 100
+    RATE_LIMIT_DEFAULT_WINDOW_SECONDS: int = 60
+    RATE_LIMIT_EXPENSIVE_REQUESTS: int = 20
+    RATE_LIMIT_EXPENSIVE_WINDOW_SECONDS: int = 60
+    SECURITY_HEADERS_ENABLED: bool = True
 
     # Logging
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"

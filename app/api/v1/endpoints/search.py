@@ -2,6 +2,9 @@
 
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.core.auth import AuthenticatedPrincipal, require_authenticated_user
+from app.core.config import get_settings
+from app.core.rate_limit import rate_limit
 from app.database.session import get_db
 from app.schemas.retrieval import (
     HybridSearchRequest,
@@ -19,6 +22,7 @@ from app.services.retrieval.reranked import RerankedRetriever
 from app.services.retrieval.vector import VectorRetriever
 
 router = APIRouter(prefix="/search", tags=["Search & Retrieval"])
+settings = get_settings()
 
 
 @router.post(
@@ -32,10 +36,12 @@ router = APIRouter(prefix="/search", tags=["Search & Retrieval"])
         "then applies a cross-encoder model (e.g. cross-encoder/ms-marco-MiniLM-L-6-v2) to jointly "
         "score (query, chunk) pairs with full self-attention, returning high-precision top-k results."
     ),
+    dependencies=[Depends(rate_limit(tier="expensive"))],
 )
 async def reranked_search(
     request: RerankedSearchRequest,
     db: AsyncSession = Depends(get_db),
+    user: AuthenticatedPrincipal = Depends(require_authenticated_user),
 ) -> RerankedSearchResponse:
     """Execute two-stage hybrid retrieval with cross-encoder precision reranking."""
     retriever = RerankedRetriever(db=db)
@@ -59,10 +65,12 @@ async def reranked_search(
         "Ranks candidates using 1-based rank reciprocals (1 / (rrf_k + rank)), balancing conceptual "
         "relevance and exact keyword/identifier matches without relying on raw score normalization."
     ),
+    dependencies=[Depends(rate_limit(tier="default"))],
 )
 async def hybrid_search(
     request: HybridSearchRequest,
     db: AsyncSession = Depends(get_db),
+    user: AuthenticatedPrincipal = Depends(require_authenticated_user),
 ) -> HybridSearchResponse:
     """Execute hybrid retrieval combining vector and lexical search via Reciprocal Rank Fusion."""
     retriever = HybridRetriever(db=db)
@@ -85,10 +93,12 @@ async def hybrid_search(
         "tsvector and GIN indexing. Safely parses query expressions using websearch_to_tsquery, "
         "matches exact terms and phrases, and ranks candidates using ts_rank_cd cover density."
     ),
+    dependencies=[Depends(rate_limit(tier="default"))],
 )
 async def lexical_search(
     request: LexicalSearchRequest,
     db: AsyncSession = Depends(get_db),
+    user: AuthenticatedPrincipal = Depends(require_authenticated_user),
 ) -> LexicalSearchResponse:
     """Execute sparse lexical full-text search using PostgreSQL tsvector and GIN indexing."""
     retriever = LexicalRetriever(db=db)
@@ -110,10 +120,12 @@ async def lexical_search(
         "using pgvector and HNSW indexing. Generates a normalized query vector using "
         "the active embedding model and returns candidate chunks ranked by cosine similarity."
     ),
+    dependencies=[Depends(rate_limit(tier="default"))],
 )
 async def vector_search(
     request: VectorSearchRequest,
     db: AsyncSession = Depends(get_db),
+    user: AuthenticatedPrincipal = Depends(require_authenticated_user),
 ) -> VectorSearchResponse:
     """Execute semantic vector similarity retrieval."""
     retriever = VectorRetriever(db=db)
@@ -134,10 +146,12 @@ async def vector_search(
         "Primary search interface for the knowledge assistant. In Phase 4, executes "
         "semantic vector search. Will integrate sparse lexical and hybrid retrieval in subsequent phases."
     ),
+    dependencies=[Depends(rate_limit(tier="default"))],
 )
 async def default_search(
     request: VectorSearchRequest,
     db: AsyncSession = Depends(get_db),
+    user: AuthenticatedPrincipal = Depends(require_authenticated_user),
 ) -> VectorSearchResponse:
     """Search the knowledge base (defaults to semantic vector retrieval in Phase 4)."""
     retriever = VectorRetriever(db=db)

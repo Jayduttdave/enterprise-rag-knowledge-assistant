@@ -1,10 +1,8 @@
 """Main FastAPI application entry point."""
 
-import time
-import uuid
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from app.api.v1.endpoints import health
@@ -12,6 +10,11 @@ from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import get_logger, setup_logging
+from app.core.middleware import (
+    PayloadLimitMiddleware,
+    RequestContextMiddleware,
+    SecurityHeadersMiddleware,
+)
 from app.database.session import check_db_health, engine
 
 settings = get_settings()
@@ -19,15 +22,38 @@ setup_logging(log_level=settings.LOG_LEVEL, log_format=settings.LOG_FORMAT)
 logger = get_logger("enterprise_rag.main")
 
 
+def validate_startup_configuration() -> None:
+    """Validate critical startup configuration and fail-fast on invalid parameters."""
+    if not settings.DATABASE_URL:
+        raise ValueError("Critical configuration failure: DATABASE_URL is not set.")
+
+    if settings.EMBEDDING_DIMENSION <= 0:
+        raise ValueError(f"Invalid EMBEDDING_DIMENSION: {settings.EMBEDDING_DIMENSION}")
+
+    if settings.AUTH_ENABLED and not settings.API_KEYS:
+        # In production, authentication cannot be enabled with zero configured keys
+        if settings.is_production:
+            raise ValueError("Critical security failure: AUTH_ENABLED=true but no API_KEYS configured.")
+        logger.warning("AUTH_ENABLED=true but API_KEYS list is empty. Authenticated requests will be rejected.")
+
+    logger.info(
+        f"Startup configuration validated [environment={settings.ENVIRONMENT}, "
+        f"auth={settings.AUTH_ENABLED}, rate_limit={settings.RATE_LIMIT_ENABLED}]"
+    )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    """Application lifecycle context handling startup checks and graceful shutdown."""
+    """Application lifecycle context handling startup checks, validation, and graceful shutdown."""
     logger.info(
         f"Starting {settings.APP_NAME} v{settings.APP_VERSION} "
         f"[env={settings.ENVIRONMENT}, debug={settings.DEBUG}]"
     )
 
-    # Startup database connection probe
+    # 1. Startup configuration validation
+    validate_startup_configuration()
+
+    # 2. Database connection probe
     db_check = await check_db_health()
     if db_check["status"] == "healthy":
         pgvector_msg = "enabled" if db_check["pgvector_installed"] else "NOT DETECTED (run CREATE EXTENSION vector;)"
@@ -37,7 +63,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     yield
 
-    # Graceful shutdown: release connection pool resources
+    # 3. Graceful shutdown: release database connection pool and worker resources
     logger.info("Shutting down application, disposing database engine pool...")
     await engine.dispose()
     logger.info("Application shutdown complete.")
@@ -49,7 +75,7 @@ app = FastAPI(
     version=settings.APP_VERSION,
     description=(
         "Production-grade Enterprise RAG Knowledge Assistant with Hybrid Retrieval "
-        "(Dense Vector + Sparse BM25), Cross-Encoder Reranking, Grounded Citations, "
+        "(Dense Vector + Sparse Lexical tsvector), Cross-Encoder Reranking, Grounded Citations, "
         "and Rigorous Evidence Validation."
     ),
     docs_url="/docs",
@@ -58,7 +84,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS Middleware configuration
+# Register centralized exception handlers
+register_exception_handlers(app)
+
+# Middleware Stack (executed outer-to-inner: RequestContext -> SecurityHeaders -> PayloadLimit -> CORS)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
@@ -66,47 +95,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(PayloadLimitMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RequestContextMiddleware)
 
-
-@app.middleware("http")
-async def request_context_middleware(request: Request, call_next):
-    """Middleware attaching request UUID and tracking execution duration."""
-    request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
-    request.state.request_id = request_id
-
-    start_time = time.perf_counter()
-    response = await call_next(request)
-    duration_ms = round((time.perf_counter() - start_time) * 1000, 2)
-
-    response.headers["X-Request-ID"] = request_id
-    response.headers["X-Process-Time-Ms"] = str(duration_ms)
-
-    # Log request outcome if not a repetitive health probe
-    if not request.url.path.endswith("/ping"):
-        logger.info(
-            f"{request.method} {request.url.path} -> {response.status_code} ({duration_ms}ms)",
-            extra={
-                "request_id": request_id,
-                "duration_ms": duration_ms,
-                "method": request.method,
-                "path": request.url.path,
-                "status_code": response.status_code,
-            },
-        )
-
-    return response
-
-
-# Register centralized exception handlers
-register_exception_handlers(app)
-
-# Mount API routers
+# Mount API v1 router under /api/v1
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
-# Expose direct /health and /ping at root for standard platform probes
+
+# Expose direct /health, /ready, /live, and /ping at root for standard orchestrator probes
 app.include_router(health.router)
 
 
-@app.get("/", tags=["Root"], summary="Application information & documentation index")
+@app.get("/", tags=["System Metadata"], summary="Application information & documentation index")
 async def root() -> JSONResponse:
     """Root metadata endpoint."""
     return JSONResponse(
@@ -118,7 +118,8 @@ async def root() -> JSONResponse:
             "docs": "/docs",
             "openapi": "/openapi.json",
             "health": "/health",
+            "ready": "/ready",
+            "live": "/live",
             "api_prefix": settings.API_V1_PREFIX,
         }
     )
-

@@ -279,4 +279,44 @@ The system integrates an automated evaluation engine for continuous quality assu
 - **Citation Precision**: Verification of inline source markers against retrieved context.
 - **Regression Guardrails**: Automated CI quality gates asserting metrics against configurable thresholds.
 
+---
+
+## 9. Production REST API Layer & Middleware Pipeline
+
+Phase 11 hardens the API surface into an enterprise-grade production layer with strict contracts:
+
+### 9.1 Middleware Architecture Stack
+
+Inbound HTTP requests flow through a layered middleware stack:
+
+```mermaid
+graph TD
+    Client[HTTP Client] --> RequestContext[RequestContextMiddleware<br/>Injects/Sanitizes X-Request-ID<br/>Measures X-Process-Time-Ms]
+    RequestContext --> SecurityHeaders[SecurityHeadersMiddleware<br/>OWASP Defensive Headers]
+    SecurityHeaders --> PayloadBounding[PayloadLimitMiddleware<br/>Rejects JSON Bodies > 2 MB with 413]
+    PayloadBounding --> CORSMiddleware[CORSMiddleware<br/>Origins, Headers, Methods]
+    CORSMiddleware --> ExceptionShield[Global Exception Shield<br/>Sanitizes 500s, Maps Exceptions]
+    ExceptionShield --> Endpoints[FastAPI Route Handlers<br/>Auth + Rate Limiting Dependencies]
+```
+
+### 9.2 Security & Authentication Abstractions
+- **Authentication**: Supported via `X-API-Key` or `Authorization: Bearer <key>`. Comparisons use `hmac.compare_digest` to prevent timing attacks. Disabled gracefully in development via `AUTH_ENABLED=false`.
+- **Identity Abstraction**: Authenticated identity is resolved into an `AuthenticatedPrincipal` bound to `request.state.principal`.
+- **Security Headers**: Injects `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy`.
+- **Zero Stack Leakage**: Unhandled exceptions are logged with correlation IDs, but clients receive only an opaque `INTERNAL_ERROR` envelope.
+
+### 9.3 Rate Limiting & Resource Protection
+- **Sliding-Window Monotonic Limiting**: `InMemoryRateLimiter` enforces sliding-window quotas with thread-safe locks and periodic bucket cleanup.
+- **Multi-Replica Production Disclosure**: The in-memory limiter is process-local. For horizontal Kubernetes clusters, it is designed to be replaced by a Redis-backed rate limiter.
+- **Tiering**: Dual-tier rate limiting separates lightweight read/search queries (100 req / 60s) from expensive generation and ingestion operations (20 req / 60s).
+- **Graceful Throttling**: Exceeded quotas return HTTP `429 Too Many Requests` with RFC 7231 `Retry-After` headers.
+
+### 9.4 Production Health Probes
+- **`/health`**: Comprehensive deep health check evaluating PostgreSQL connectivity, query latency, pgvector extension, and component statuses. Returns 503 when degraded.
+- **`/ready`**: Kubernetes traffic readiness check probing critical traffic-serving dependencies.
+- **`/live`**: Kubernetes worker process liveness check reporting uptime without downstream database overhead.
+- **`/ping`**: Low-overhead heartbeat check for load balancers.
+- **`/api/v1/info`**: Operational metadata disclosing software versions and feature flags.
+
+
 

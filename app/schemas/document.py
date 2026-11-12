@@ -73,6 +73,11 @@ class DocumentListResponse(BaseModel):
 
     documents: List[DocumentResponse]
     total_count: int
+    skip: int = 0
+    limit: int = 50
+    page: int = 1
+    page_size: int = 50
+    has_more: bool = False
 
 
 class DocumentUploadResponse(BaseModel):

@@ -231,7 +231,18 @@ class DocumentService:
             )
             document_responses.append(resp)
 
-        return DocumentListResponse(documents=document_responses, total_count=total_count)
+        page = (skip // limit) + 1 if limit > 0 else 1
+        has_more = (skip + len(document_responses)) < total_count
+
+        return DocumentListResponse(
+            documents=document_responses,
+            total_count=total_count,
+            skip=skip,
+            limit=limit,
+            page=page,
+            page_size=len(document_responses),
+            has_more=has_more,
+        )
 
     async def get_document(self, document_id: uuid.UUID) -> DocumentDetailResponse:
         """Retrieve detailed document metadata, ingestion job history, and chunk count."""
