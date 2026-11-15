@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field
 from app.core.config import get_settings
 from app.core.errors import AuthenticationRequiredError, AuthorizationFailedError
 from app.core.logging import get_logger
+from app.observability.events import EventName, log_event
+from app.observability.metrics import metrics
 
 logger = get_logger(__name__)
 
@@ -52,7 +54,14 @@ class AuthenticationManager:
             )
 
         if not provided_key or not provided_key.strip():
-            logger.warning("Unauthenticated request attempted on protected route.")
+            metrics.auth_failures_total.inc()
+            log_event(
+                logger=logger,
+                event_name=EventName.AUTHENTICATION_FAILED,
+                message="Unauthenticated request attempted on protected route.",
+                level=30,  # WARNING
+                extra={"reason": "missing_header", "header_name": self._settings.API_KEY_HEADER},
+            )
             raise AuthenticationRequiredError(
                 message="Authentication required. Provide a valid 'X-API-Key' header.",
                 details={"header_name": self._settings.API_KEY_HEADER},
@@ -69,11 +78,15 @@ class AuthenticationManager:
                 break
 
         if not matched:
+            metrics.auth_failures_total.inc()
             # Mask key for safe logging (e.g., hash first 8 characters)
             key_hash = hashlib.sha256(clean_provided.encode()).hexdigest()[:8]
-            logger.warning(
-                f"Invalid API key rejected [key_fingerprint={key_hash}]",
-                extra={"key_fingerprint": key_hash},
+            log_event(
+                logger=logger,
+                event_name=EventName.AUTHENTICATION_FAILED,
+                message=f"Invalid API key rejected [key_fingerprint={key_hash}]",
+                level=30,  # WARNING
+                extra={"reason": "invalid_key", "key_fingerprint": key_hash},
             )
             raise AuthenticationRequiredError(
                 message="Invalid API key provided.",

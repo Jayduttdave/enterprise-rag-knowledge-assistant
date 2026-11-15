@@ -86,3 +86,4 @@ async def test_39_database_integrity_and_cascade_lifecycle(
     )
     orphans_count = (await test_db.execute(orphans_stmt)).scalar()
     assert orphans_count == 0, f"Found {orphans_count} orphaned chunks without parent document!"
+

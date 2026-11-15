@@ -12,6 +12,7 @@ export default defineConfig({
     exclude: ["node_modules", "e2e/**", ".next/**"],
   },
   resolve: {
+    preserveSymlinks: true,
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },

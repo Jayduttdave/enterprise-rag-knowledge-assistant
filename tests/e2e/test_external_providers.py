@@ -53,3 +53,4 @@ async def test_manual_openai_compatible_connectivity():
             assert resp.status_code == 200
         except Exception as exc:
             pytest.skip(f"OpenAI endpoint unreachable: {exc}")
+

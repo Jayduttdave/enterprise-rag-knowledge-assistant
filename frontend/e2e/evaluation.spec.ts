@@ -9,18 +9,19 @@ test.describe("TEST 27 & 28: Evaluation Dashboard & Ablation Matrix", () => {
     await expect(page.getByText("NDCG@5 (Ranking Quality)")).toBeVisible();
     await expect(page.getByText("Mean Reciprocal Rank (MRR)")).toBeVisible();
     await expect(page.getByText("Hit Rate @ 5")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Citation Coverage" })).toBeVisible();
+    await expect(page.getByText("Faithfulness (Zero Hallucination)")).toBeVisible();
 
     // Ablation Matrix Table with 4 strategies
     await expect(page.getByText("Retrieval Strategy Ablation Matrix")).toBeVisible();
     await expect(page.getByText("1. Sparse Lexical (tsvector)")).toBeVisible();
     await expect(page.getByText("2. Dense Vector (pgvector)")).toBeVisible();
-    await expect(page.getByText("3. Hybrid (RRF Fusion)")).toBeVisible();
+    await expect(page.getByText("3. Hybrid (RRF k=60)")).toBeVisible();
     await expect(page.getByText("4. Hybrid + Cross-Encoder")).toBeVisible();
 
     // Verify CI quality gates section
-    await expect(page.getByText("Automated Quality Guardrails")).toBeVisible();
+    await expect(page.getByText("Automated CI Regression Quality Gates")).toBeVisible();
     const passedGates = page.locator("span:has-text('PASSED')");
     expect(await passedGates.count()).toBeGreaterThanOrEqual(3);
   });
 });
+

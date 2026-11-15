@@ -1,4 +1,11 @@
-import { AskResponse, RetrievedSource, VerifiedClaim, ContradictionItem } from "../api/types";
+import {
+  AskResponse,
+  RetrievedSource,
+  VerifiedClaim,
+  ContradictionItem,
+  TelemetrySnapshot,
+  RequestTraceItem,
+} from "../api/types";
 
 export interface DemoScenario {
   id: string;
@@ -266,4 +273,197 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     },
   },
 ];
+
+export const DEMO_TELEMETRY: TelemetrySnapshot = {
+  uptime_seconds: 273600,
+  system_health: {
+    database_connected: true,
+    db_ping_latency_ms: 1.84,
+    rate_limits_exceeded: 4,
+    auth_failures: 2,
+  },
+  traffic: {
+    total_requests: 1284,
+    successful_requests: 1276,
+    failed_requests: 8,
+    error_rate_pct: 0.62,
+    requests_per_second: 4.2,
+    latency_ms: {
+      mean: 245.8,
+      p50: 182.0,
+      p90: 412.0,
+      p95: 530.0,
+      p99: 890.0,
+    },
+  },
+  rag_performance_ms: {
+    retrieval: { p50: 24.2, p95: 48.5 },
+    reranking: { p50: 42.1, p95: 88.0 },
+    context_assembly: { p50: 4.8 },
+    generation: { p50: 142.0, p95: 310.0 },
+    verification: { p50: 28.5, p95: 64.0 },
+  },
+  rag_quality: {
+    total_claims: 842,
+    supported_claim_ratio: 0.942,
+    unsupported_claim_ratio: 0.058,
+    citation_validity_rate: 0.985,
+    total_citations: 1120,
+    refusal_count: 38,
+    refusal_rate: 0.0295,
+    contradictions_detected: 12,
+  },
+  retrieval_strategies: {
+    vector: {
+      requests: 280,
+      zero_results: 3,
+      total_results: 2710,
+      avg_results_per_query: 9.68,
+      p50_latency_ms: 18.2,
+      p95_latency_ms: 36.4,
+    },
+    lexical: {
+      requests: 145,
+      zero_results: 8,
+      total_results: 1240,
+      avg_results_per_query: 8.55,
+      p50_latency_ms: 9.4,
+      p95_latency_ms: 21.0,
+    },
+    hybrid: {
+      requests: 310,
+      zero_results: 1,
+      total_results: 3080,
+      avg_results_per_query: 9.94,
+      p50_latency_ms: 28.5,
+      p95_latency_ms: 54.0,
+    },
+    reranked: {
+      requests: 549,
+      zero_results: 1,
+      total_results: 2740,
+      avg_results_per_query: 4.99,
+      p50_latency_ms: 68.2,
+      p95_latency_ms: 125.0,
+    },
+  },
+  errors: {
+    RATE_LIMIT_EXCEEDED: 4,
+    UNAUTHENTICATED: 2,
+    VALIDATION_ERROR: 2,
+  },
+};
+
+export const DEMO_TRACES: RequestTraceItem[] = [
+  {
+    request_id: "req-trace-demo-001",
+    method: "POST",
+    route: "/api/v1/ask/verified",
+    status_code: 200,
+    duration_ms: 248.5,
+    timestamp: "2026-11-15T12:05:12.140Z",
+    stage_latencies: {
+      retrieval: 22.4,
+      reranking: 41.2,
+      context_assembly: 4.1,
+      generation: 148.6,
+      verification: 32.2,
+    },
+    rag_metadata: {
+      strategy: "reranked",
+      provider: "ollama",
+      model: "llama3:8b",
+      claims_count: 3,
+      supported_claims: 3,
+      all_citations_valid: true,
+      refusal: false,
+    },
+  },
+  {
+    request_id: "req-trace-demo-002",
+    method: "POST",
+    route: "/api/v1/ask/verified",
+    status_code: 200,
+    duration_ms: 198.2,
+    timestamp: "2026-11-15T12:04:45.320Z",
+    stage_latencies: {
+      retrieval: 18.9,
+      reranking: 38.5,
+      context_assembly: 3.8,
+      generation: 112.4,
+      verification: 24.6,
+    },
+    rag_metadata: {
+      strategy: "reranked",
+      provider: "ollama",
+      model: "llama3:8b",
+      claims_count: 2,
+      supported_claims: 2,
+      all_citations_valid: true,
+      refusal: false,
+    },
+  },
+  {
+    request_id: "req-trace-demo-003",
+    method: "POST",
+    route: "/api/v1/search/hybrid",
+    status_code: 200,
+    duration_ms: 32.4,
+    timestamp: "2026-11-15T12:03:19.810Z",
+    stage_latencies: {
+      retrieval: 31.8,
+    },
+    rag_metadata: {
+      strategy: "hybrid",
+      candidate_count: 20,
+    },
+  },
+  {
+    request_id: "req-trace-demo-004",
+    method: "POST",
+    route: "/api/v1/ask/verified",
+    status_code: 200,
+    duration_ms: 285.1,
+    timestamp: "2026-11-15T12:01:05.450Z",
+    stage_latencies: {
+      retrieval: 26.1,
+      reranking: 46.2,
+      context_assembly: 5.2,
+      generation: 168.4,
+      verification: 39.2,
+    },
+    rag_metadata: {
+      strategy: "reranked",
+      provider: "ollama",
+      model: "llama3:8b",
+      claims_count: 2,
+      supported_claims: 1,
+      contradictions_detected: 1,
+      all_citations_valid: true,
+      refusal: false,
+    },
+  },
+  {
+    request_id: "req-trace-demo-005",
+    method: "POST",
+    route: "/api/v1/ask",
+    status_code: 200,
+    duration_ms: 176.8,
+    timestamp: "2026-11-15T11:58:33.200Z",
+    stage_latencies: {
+      retrieval: 21.0,
+      reranking: 39.4,
+      context_assembly: 3.5,
+      generation: 112.9,
+    },
+    rag_metadata: {
+      strategy: "reranked",
+      provider: "ollama",
+      model: "llama3:8b",
+      refusal: true,
+      refusal_reason: "insufficient_evidence",
+    },
+  },
+];
+
 

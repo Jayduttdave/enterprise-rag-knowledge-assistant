@@ -14,17 +14,17 @@ test.describe("TEST 01 & 02: Application Boot & System Status", () => {
 
     // Primary navigation links are present
     const sidebar = page.locator("aside");
-    await expect(sidebar.getByRole("link", { name: /Overview/i })).toBeVisible();
-    await expect(sidebar.getByRole("link", { name: /AI Assistant/i })).toBeVisible();
-    await expect(sidebar.getByRole("link", { name: /Knowledge Base/i })).toBeVisible();
-    await expect(sidebar.getByRole("link", { name: /Search Lab/i })).toBeVisible();
-    await expect(sidebar.getByRole("link", { name: /Evidence & Citations/i })).toBeVisible();
-    await expect(sidebar.getByRole("link", { name: /Evaluation/i })).toBeVisible();
-    await expect(sidebar.getByRole("link", { name: /Settings/i })).toBeVisible();
+    await expect(sidebar.getByRole("link", { name: "Overview" })).toBeVisible();
+    await expect(sidebar.getByRole("link", { name: "AI Assistant" })).toBeVisible();
+    await expect(sidebar.getByRole("link", { name: "Knowledge Base" })).toBeVisible();
+    await expect(sidebar.getByRole("link", { name: "Search Lab" })).toBeVisible();
+    await expect(sidebar.getByRole("link", { name: "Evidence Explorer" })).toBeVisible();
+    await expect(sidebar.getByRole("link", { name: "Evaluation" })).toBeVisible();
+    await expect(sidebar.getByRole("link", { name: "Settings" })).toBeVisible();
 
     // Check system status indicator in TopNav
-    const statusPill = page.getByTitle("View System Status");
-    await expect(statusPill).toBeVisible();
+    const statusPill = page.locator("button:has-text('Operational'), button:has-text('Backend Offline')");
+    await expect(statusPill.first()).toBeVisible();
 
     // Verify no fatal console errors or react hydration mismatch
     const fatal = errorLogs.filter(
@@ -33,3 +33,4 @@ test.describe("TEST 01 & 02: Application Boot & System Status", () => {
     expect(fatal.length).toBe(0);
   });
 });
+

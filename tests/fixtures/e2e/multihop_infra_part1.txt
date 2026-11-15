@@ -1,3 +1,4 @@
 Northstar Cloud Infrastructure Topology - Part 1
 
 The primary transaction datastore cluster CLUSTER-DELTA-4 is provisioned exclusively in AWS region ap-south-1 (Mumbai). It hosts real-time transaction processing workloads for Asia-Pacific enterprise customers. CLUSTER-DELTA-4 operates in a Multi-AZ deployment across zones ap-south-1a and ap-south-1b.
+

@@ -33,6 +33,7 @@ describe("Navigation & App Layout", () => {
     expect(screen.getByText("Search Lab")).toBeInTheDocument();
     expect(screen.getByText("Evidence & Citations")).toBeInTheDocument();
     expect(screen.getByText("Evaluation")).toBeInTheDocument();
+    expect(screen.getByText("Observability")).toBeInTheDocument();
     expect(screen.getByText("Settings")).toBeInTheDocument();
   });
 

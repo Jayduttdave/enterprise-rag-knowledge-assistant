@@ -6,7 +6,7 @@ test.describe("TEST 31, 33, 36, 37: Advanced UI Interactions & Input Resiliency"
 
     // Press Ctrl+K or Cmd+K
     await page.keyboard.press("Control+k");
-    await expect(page.getByPlaceholder("Type a command or search section...")).toBeVisible();
+    await expect(page.getByPlaceholder("Type a command or search destination...")).toBeVisible();
 
     // Type search
     await page.keyboard.type("Settings");
@@ -14,7 +14,7 @@ test.describe("TEST 31, 33, 36, 37: Advanced UI Interactions & Input Resiliency"
 
     // Expect navigation to settings
     await expect(page).toHaveURL(/.*\/settings/);
-    await expect(page.getByRole("heading", { name: "System & Client Configuration" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "System Configuration & Engine Settings" })).toBeVisible();
   });
 
   test("TEST 33: refreshing assistant in demo mode restores state without hydration crash", async ({ page }) => {
@@ -41,3 +41,4 @@ test.describe("TEST 31, 33, 36, 37: Advanced UI Interactions & Input Resiliency"
     expect(scrollWidth).toBeLessThanOrEqual(clientWidth + 5);
   });
 });
+

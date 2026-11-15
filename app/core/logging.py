@@ -1,41 +1,71 @@
-"""Structured logging system supporting JSON and console outputs."""
+"""Structured logging system supporting JSON and console outputs with automatic redaction."""
 
 import json
 import logging
 import sys
 from datetime import datetime, timezone
 from typing import Any, Dict
+from app.observability.redaction import redact_sensitive_data
+from app.observability.tracing import get_current_request_id
 
 
 class JSONLogFormatter(logging.Formatter):
-    """Custom formatter producing clean, structured JSON log events."""
+    """Custom formatter producing clean, structured JSON log events with security redaction."""
+
+    # Built-in logging record attributes to omit from arbitrary extras
+    RESERVED_ATTRS = {
+        "args", "asctime", "created", "exc_info", "exc_text", "filename", "funcName",
+        "levelname", "levelno", "lineno", "module", "msecs", "message", "msg",
+        "name", "pathname", "process", "processName", "relativeCreated", "stack_info",
+        "thread", "threadName",
+    }
 
     def format(self, record: logging.LogRecord) -> str:
+        # Determine request correlation ID
+        req_id = getattr(record, "request_id", None) or get_current_request_id()
+
         log_entry: Dict[str, Any] = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "level": record.levelname,
+            "service": "enterprise-rag-assistant",
             "logger": record.name,
+            "event": getattr(record, "event", "application.log"),
             "message": record.getMessage(),
             "module": record.module,
             "line": record.lineno,
         }
 
-        # Include custom context attributes if present (e.g. request_id)
-        if hasattr(record, "request_id"):
-            log_entry["request_id"] = record.request_id
+        if req_id:
+            log_entry["request_id"] = str(req_id)
+
+        # Include custom context attributes if present
         if hasattr(record, "duration_ms"):
             log_entry["duration_ms"] = record.duration_ms
-        if hasattr(record, "extra_data") and isinstance(record.extra_data, dict):
-            log_entry.update(record.extra_data)
+        if hasattr(record, "status_code"):
+            log_entry["status_code"] = record.status_code
+        if hasattr(record, "route"):
+            log_entry["route"] = record.route
+        if hasattr(record, "method"):
+            log_entry["method"] = record.method
+        if hasattr(record, "component"):
+            log_entry["component"] = record.component
+
+        # Capture any custom extra attributes passed to logger calls
+        for attr, val in record.__dict__.items():
+            if attr not in self.RESERVED_ATTRS and attr not in log_entry:
+                log_entry[attr] = val
 
         if record.exc_info:
             log_entry["exception"] = self.formatException(record.exc_info)
 
-        return json.dumps(log_entry, default=str)
+        # Apply security-first redaction to the entire log dictionary
+        sanitized_entry = redact_sensitive_data(log_entry)
+
+        return json.dumps(sanitized_entry, default=str)
 
 
 class ConsoleLogFormatter(logging.Formatter):
-    """Human-friendly console log formatter with color highlights."""
+    """Human-friendly console log formatter with color highlights and safe redaction."""
 
     COLORS = {
         logging.DEBUG: "\033[36m",    # Cyan
@@ -49,10 +79,13 @@ class ConsoleLogFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         color = self.COLORS.get(record.levelno, self.RESET)
         time_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-        prefix = f"{color}[{record.levelname:<8}]{self.RESET} {time_str} ({record.name}): "
-        msg = f"{prefix}{record.getMessage()}"
-        if hasattr(record, "request_id"):
-            msg = f"{prefix}[req:{record.request_id}] {record.getMessage()}"
+        req_id = getattr(record, "request_id", None) or get_current_request_id()
+        event_tag = f"[evt:{record.event}] " if hasattr(record, "event") else ""
+        req_tag = f"[req:{req_id}] " if req_id else ""
+        prefix = f"{color}[{record.levelname:<8}]{self.RESET} {time_str} ({record.name}): {req_tag}{event_tag}"
+        raw_msg = record.getMessage()
+        sanitized_msg = redact_sensitive_data(raw_msg)
+        msg = f"{prefix}{sanitized_msg}"
         if record.exc_info:
             msg += "\n" + self.formatException(record.exc_info)
         return msg

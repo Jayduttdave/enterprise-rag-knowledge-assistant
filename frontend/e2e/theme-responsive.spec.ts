@@ -5,7 +5,7 @@ test.describe("TEST 29 & 30: Theme Persistence & Responsive Layouts", () => {
     await page.goto("/");
 
     // Locate theme toggle button in TopNav
-    const themeBtn = page.getByRole("button", { name: /Switch to (light|dark) mode|Toggle theme/i });
+    const themeBtn = page.getByRole("button", { name: /Toggle theme/i });
     await expect(themeBtn).toBeVisible();
 
     const html = page.locator("html");
@@ -39,11 +39,12 @@ test.describe("TEST 29 & 30: Theme Persistence & Responsive Layouts", () => {
       const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(scrollWidth).toBeLessThanOrEqual(vp.width + 5);
 
-      if (vp.width < 768) {
+      if (vp.width <= 768) {
         // Mobile menu toggle button should be present
-        const mobileMenuBtn = page.getByRole("button", { name: /Toggle menu/i });
+        const mobileMenuBtn = page.getByRole("button", { name: "Open navigation menu" });
         await expect(mobileMenuBtn).toBeVisible();
       }
     });
   }
 });
+

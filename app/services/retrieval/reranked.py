@@ -7,6 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.errors import QueryValidationError
 from app.core.logging import get_logger
+from app.observability.events import EventName, log_event
+from app.observability.metrics import metrics
 from app.schemas.retrieval import RerankedSearchResponse, RerankedSearchResult
 from app.services.reranking.base import BaseReranker
 from app.services.reranking.factory import get_reranker
@@ -136,6 +138,22 @@ class RerankedRetriever(BaseRetriever[RerankedSearchResult]):
         # If hybrid search yielded zero candidates, return immediately
         if not hybrid_resp.results:
             total_latency_ms = round((time.perf_counter() - total_start) * 1000, 2)
+            metrics.retrieval_requests_total.inc(labels={"strategy": "reranked"})
+            metrics.retrieval_duration_seconds.observe(total_latency_ms / 1000.0, labels={"strategy": "reranked"})
+            metrics.retrieval_zero_results_total.inc(labels={"strategy": "reranked"})
+            log_event(
+                logger=logger,
+                event_name=EventName.RERANKING_COMPLETED,
+                message=f"Reranked search zero candidates for query '{clean_query[:50]}'",
+                extra={
+                    "strategy": "reranked",
+                    "query": clean_query,
+                    "top_k": effective_top_k,
+                    "candidate_k": effective_candidate_k,
+                    "results_count": 0,
+                    "total_latency_ms": total_latency_ms,
+                },
+            )
             return RerankedSearchResponse(
                 query=clean_query,
                 total_results=0,
@@ -156,11 +174,24 @@ class RerankedRetriever(BaseRetriever[RerankedSearchResult]):
         reranker_latency_ms = round((time.perf_counter() - r_start) * 1000, 2)
         total_latency_ms = round((time.perf_counter() - total_start) * 1000, 2)
 
-        logger.info(
-            f"Reranked search executed: query='{clean_query[:50]}' "
-            f"candidates={len(hybrid_resp.results)} reranked={len(reranked_results)}/{effective_top_k} "
-            f"hybrid_ms={hybrid_latency_ms} reranker_ms={reranker_latency_ms} total_ms={total_latency_ms}",
+        # Record telemetry metrics
+        metrics.retrieval_requests_total.inc(labels={"strategy": "reranked"})
+        metrics.retrieval_duration_seconds.observe(total_latency_ms / 1000.0, labels={"strategy": "reranked"})
+        metrics.reranking_duration_seconds.observe(reranker_latency_ms / 1000.0)
+        metrics.retrieval_results_total.inc(amount=float(len(reranked_results)), labels={"strategy": "reranked"})
+        if len(reranked_results) == 0:
+            metrics.retrieval_zero_results_total.inc(labels={"strategy": "reranked"})
+
+        log_event(
+            logger=logger,
+            event_name=EventName.RERANKING_COMPLETED,
+            message=(
+                f"Reranked search executed: query='{clean_query[:50]}' "
+                f"candidates={len(hybrid_resp.results)} reranked={len(reranked_results)}/{effective_top_k} "
+                f"hybrid_ms={hybrid_latency_ms} reranker_ms={reranker_latency_ms} total_ms={total_latency_ms}"
+            ),
             extra={
+                "strategy": "reranked",
                 "query": clean_query,
                 "top_k": effective_top_k,
                 "candidate_k": effective_candidate_k,

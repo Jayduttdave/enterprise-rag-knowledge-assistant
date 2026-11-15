@@ -7,6 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.errors import QueryValidationError
 from app.core.logging import get_logger
+from app.observability.events import EventName, log_event
+from app.observability.metrics import metrics
 from app.schemas.retrieval import HybridSearchResponse, HybridSearchResult
 from app.services.retrieval.base import BaseRetriever
 from app.services.retrieval.lexical import LexicalRetriever
@@ -246,13 +248,25 @@ class HybridRetriever(BaseRetriever[HybridSearchResult]):
         fusion_latency_ms = round((time.perf_counter() - fusion_start) * 1000, 2)
         total_latency_ms = round((time.perf_counter() - total_start) * 1000, 2)
 
-        logger.info(
-            f"Hybrid search executed: query='{clean_query[:50]}' "
-            f"vector_candidates={len(vector_resp.results)} "
-            f"lexical_candidates={len(lexical_resp.results)} "
-            f"fused_results={len(final_results)}/{effective_top_k} "
-            f"total_ms={total_latency_ms}",
+        # Record telemetry metrics
+        metrics.retrieval_requests_total.inc(labels={"strategy": "hybrid"})
+        metrics.retrieval_duration_seconds.observe(total_latency_ms / 1000.0, labels={"strategy": "hybrid"})
+        metrics.retrieval_results_total.inc(amount=float(len(final_results)), labels={"strategy": "hybrid"})
+        if len(final_results) == 0:
+            metrics.retrieval_zero_results_total.inc(labels={"strategy": "hybrid"})
+
+        log_event(
+            logger=logger,
+            event_name=EventName.RETRIEVAL_COMPLETED,
+            message=(
+                f"Hybrid search executed: query='{clean_query[:50]}' "
+                f"vector_candidates={len(vector_resp.results)} "
+                f"lexical_candidates={len(lexical_resp.results)} "
+                f"fused_results={len(final_results)}/{effective_top_k} "
+                f"total_ms={total_latency_ms}"
+            ),
             extra={
+                "strategy": "hybrid",
                 "query": clean_query,
                 "top_k": effective_top_k,
                 "candidate_k": effective_candidate_k,

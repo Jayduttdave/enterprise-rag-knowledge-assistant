@@ -5,4 +5,5 @@ export * from "./search";
 export * from "./assistant";
 export * from "./evaluation";
 export * from "./health";
+export * from "./observability";
 

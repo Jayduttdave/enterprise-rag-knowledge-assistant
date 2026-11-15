@@ -11,6 +11,8 @@ from sqlalchemy.ext.asyncio import (
 )
 from app.core.config import get_settings
 from app.core.logging import get_logger
+from app.observability.events import EventName, log_event
+from app.observability.metrics import metrics
 
 logger = get_logger(__name__)
 
@@ -74,12 +76,25 @@ async def check_db_health() -> Dict[str, Any]:
             has_vector = ext_check.scalar_one_or_none() is not None
             result["pgvector_installed"] = has_vector
             result["status"] = "healthy"
+            metrics.database_connected.set(1.0)
+            metrics.database_operations_total.inc(labels={"operation": "health_check", "status": "success"})
+            metrics.database_duration_seconds.observe(latency_ms / 1000.0, labels={"operation": "ping"})
 
     except Exception as exc:
         latency_ms = round((time.perf_counter() - start_time) * 1000, 2)
         result["latency_ms"] = latency_ms
         result["error"] = str(exc)
-        logger.warning(f"Database health check failed ({latency_ms}ms): {exc}")
+        metrics.database_connected.set(0.0)
+        metrics.database_operations_total.inc(labels={"operation": "health_check", "status": "failure"})
+        metrics.database_duration_seconds.observe(latency_ms / 1000.0, labels={"operation": "ping"})
+        metrics.errors_total.inc(labels={"component": "Database", "error_code": "DB_CONNECTION_ERROR"})
+        log_event(
+            logger=logger,
+            event_name=EventName.DATABASE_ERROR,
+            message=f"Database health check failed ({latency_ms}ms): {exc}",
+            level=30,  # WARNING
+            extra={"latency_ms": latency_ms, "error": str(exc)},
+        )
 
     return result
 

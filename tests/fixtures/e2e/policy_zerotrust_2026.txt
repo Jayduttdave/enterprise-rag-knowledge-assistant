@@ -2,3 +2,4 @@ Northstar Technologies Zero-Trust Security Standard (Standard-ZTS-2026)
 
 Section 4.1: Network Access and Session Invalidation
 Under the 2026 Zero-Trust Network Architecture, persistent VPN tunnels are decommissioned. Inactive remote access VPN sessions must expire automatically after exactly fifteen (15) minutes of inactivity. Any claim or legacy documentation suggesting an 8-hour timeout is superseded and invalid.
+

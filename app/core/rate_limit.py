@@ -16,6 +16,8 @@ from fastapi import Depends, Request, Response
 from app.core.config import get_settings
 from app.core.errors import RateLimitExceededError
 from app.core.logging import get_logger
+from app.observability.events import EventName, log_event
+from app.observability.metrics import metrics
 
 logger = get_logger(__name__)
 
@@ -161,9 +163,15 @@ def rate_limit(
         response.headers["X-RateLimit-Window"] = f"{effective_window}s"
 
         if limited:
-            logger.warning(
-                f"Rate limit exceeded for '{client_id}' on {request.method} {request.url.path} "
-                f"(Limit: {effective_limit}/{effective_window}s, Retry-After: {retry_after}s)",
+            metrics.rate_limit_exceeded_total.inc()
+            log_event(
+                logger=logger,
+                event_name=EventName.RATE_LIMIT_EXCEEDED,
+                message=(
+                    f"Rate limit exceeded for '{client_id}' on {request.method} {request.url.path} "
+                    f"(Limit: {effective_limit}/{effective_window}s, Retry-After: {retry_after}s)"
+                ),
+                level=30,  # WARNING
                 extra={"client_id": client_id, "retry_after": retry_after, "limit": effective_limit},
             )
             raise RateLimitExceededError(

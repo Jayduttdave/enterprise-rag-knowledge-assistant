@@ -1,13 +1,15 @@
 """Grounded enterprise question answering API endpoint."""
 
 import asyncio
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import AuthenticatedPrincipal, require_authenticated_user
 from app.core.config import get_settings
 from app.core.errors import RequestTimeoutError
 from app.core.rate_limit import rate_limit
 from app.database.session import get_db
+from app.observability.events import EventName, log_event
+from app.observability.metrics import metrics
 from app.schemas.rag import AskRequest, AskResponse
 from app.schemas.verification import VerifiedAskRequest, VerifiedAskResponse
 from app.services.generation.rag import RAGGenerator
@@ -32,13 +34,14 @@ settings = get_settings()
 )
 async def ask_question(
     request: AskRequest,
+    raw_req: Request,
     db: AsyncSession = Depends(get_db),
     user: AuthenticatedPrincipal = Depends(require_authenticated_user),
 ) -> AskResponse:
     """Execute grounded question answering using retrieved knowledge base evidence."""
     generator = RAGGenerator(db=db)
     try:
-        return await asyncio.wait_for(
+        resp = await asyncio.wait_for(
             generator.answer(
                 query=request.query,
                 top_k=request.top_k,
@@ -48,6 +51,19 @@ async def ask_question(
             ),
             timeout=settings.API_REQUEST_TIMEOUT_SECONDS,
         )
+        raw_req.state.stage_latencies = {
+            "retrieval_ms": resp.retrieval_latency_ms,
+            "context_assembly_ms": resp.context_assembly_latency_ms,
+            "generation_ms": resp.generation_latency_ms,
+            "total_ms": resp.latency_ms,
+        }
+        raw_req.state.rag_metadata = {
+            "provider": resp.provider,
+            "model": resp.model,
+            "sources_count": len(resp.sources),
+            "evidence_sufficient": resp.evidence_sufficient,
+        }
+        return resp
     except asyncio.TimeoutError as exc:
         raise RequestTimeoutError(f"Grounded generation timed out after {settings.API_REQUEST_TIMEOUT_SECONDS}s") from exc
 
@@ -67,6 +83,7 @@ async def ask_question(
 )
 async def ask_question_verified(
     request: VerifiedAskRequest,
+    raw_req: Request,
     db: AsyncSession = Depends(get_db),
     user: AuthenticatedPrincipal = Depends(require_authenticated_user),
 ) -> VerifiedAskResponse:
@@ -104,11 +121,39 @@ async def ask_question_verified(
                 timeout=settings.VERIFICATION_TIMEOUT_SECONDS,
             )
             verification_ms = verification_res.latency_ms
+
+            # Record verification telemetry metrics
+            metrics.verification_duration_seconds.observe(verification_ms / 1000.0)
+            for c in verification_res.claims or []:
+                c_status = getattr(c, "status", "unknown").lower()
+                metrics.claims_total.inc(labels={"status": c_status})
+            for cit in getattr(verification_res, "citation_validations", []) or []:
+                is_valid = "valid" if getattr(cit, "is_valid", False) else "invalid"
+                metrics.citations_total.inc(labels={"validity": is_valid})
+            if getattr(verification_res, "contradictions", None):
+                metrics.contradictions_total.inc(amount=float(len(verification_res.contradictions)))
+            elif getattr(verification_res, "status", "") == "CONTRADICTED":
+                metrics.contradictions_total.inc(amount=1.0)
         except Exception:
             # Verification failure should not take down the grounded answer; verification remains None
             pass
 
     total_latency_ms = round(ask_resp.latency_ms + verification_ms, 2)
+
+    raw_req.state.stage_latencies = {
+        "retrieval_ms": ask_resp.retrieval_latency_ms,
+        "context_assembly_ms": ask_resp.context_assembly_latency_ms,
+        "generation_ms": ask_resp.generation_latency_ms,
+        "verification_ms": verification_ms,
+        "total_ms": total_latency_ms,
+    }
+    raw_req.state.rag_metadata = {
+        "provider": ask_resp.provider,
+        "model": ask_resp.model,
+        "sources_count": len(ask_resp.sources),
+        "evidence_sufficient": ask_resp.evidence_sufficient,
+        "verified": verification_res is not None,
+    }
 
     return VerifiedAskResponse(
         query=ask_resp.query,

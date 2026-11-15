@@ -9,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.errors import QueryValidationError
 from app.core.logging import get_logger
+from app.observability.events import EventName, log_event
+from app.observability.metrics import metrics
 from app.database.models.chunk import DocumentChunk
 from app.database.models.document import Document
 from app.schemas.retrieval import LexicalSearchResponse, LexicalSearchResult
@@ -318,11 +320,23 @@ class LexicalRetriever(BaseRetriever[LexicalSearchResult]):
         db_latency_ms = round((time.perf_counter() - db_start) * 1000, 2)
         total_latency_ms = round((time.perf_counter() - total_start) * 1000, 2)
 
-        logger.info(
-            f"Lexical search executed: query='{clean_query[:50]}' "
-            f"results={len(results)}/{effective_top_k} "
-            f"db_ms={db_latency_ms} total_ms={total_latency_ms}",
+        # Record telemetry metrics
+        metrics.retrieval_requests_total.inc(labels={"strategy": "lexical"})
+        metrics.retrieval_duration_seconds.observe(total_latency_ms / 1000.0, labels={"strategy": "lexical"})
+        metrics.retrieval_results_total.inc(amount=float(len(results)), labels={"strategy": "lexical"})
+        if len(results) == 0:
+            metrics.retrieval_zero_results_total.inc(labels={"strategy": "lexical"})
+
+        log_event(
+            logger=logger,
+            event_name=EventName.RETRIEVAL_COMPLETED,
+            message=(
+                f"Lexical search executed: query='{clean_query[:50]}' "
+                f"results={len(results)}/{effective_top_k} "
+                f"db_ms={db_latency_ms} total_ms={total_latency_ms}"
+            ),
             extra={
+                "strategy": "lexical",
                 "query": clean_query,
                 "top_k": effective_top_k,
                 "document_id": str(document_id) if document_id else None,

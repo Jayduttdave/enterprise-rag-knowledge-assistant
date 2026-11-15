@@ -16,6 +16,7 @@ import {
   Database,
   Sparkles,
   Layers,
+  Activity,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +56,12 @@ const navigationItems = [
     href: "/evaluation",
     icon: BarChart3,
     badge: "Metrics",
+  },
+  {
+    name: "Observability",
+    href: "/observability",
+    icon: Activity,
+    badge: "Live",
   },
   {
     name: "Settings",

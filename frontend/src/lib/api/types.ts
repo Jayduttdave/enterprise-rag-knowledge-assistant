@@ -195,3 +195,76 @@ export interface EvaluationReport {
   };
   comparison_ablation?: Record<string, EvaluationMetricReport>;
 }
+
+// -------------------------------------------------------------
+// Observability & Telemetry Types (Phase 14)
+// -------------------------------------------------------------
+export interface TelemetrySnapshot {
+  uptime_seconds: number;
+  system_health: {
+    database_connected: boolean;
+    db_ping_latency_ms: number;
+    rate_limits_exceeded: number;
+    auth_failures: number;
+  };
+  traffic: {
+    total_requests: number;
+    successful_requests: number;
+    failed_requests: number;
+    error_rate_pct: number;
+    requests_per_second: number;
+    latency_ms: {
+      mean: number;
+      p50: number;
+      p90: number;
+      p95: number;
+      p99: number;
+    };
+  };
+  rag_performance_ms: {
+    retrieval: { p50: number; p95: number };
+    reranking: { p50: number; p95: number };
+    context_assembly: { p50: number };
+    generation: { p50: number; p95: number };
+    verification: { p50: number; p95: number };
+  };
+  rag_quality: {
+    total_claims: number;
+    supported_claim_ratio: number;
+    unsupported_claim_ratio: number;
+    citation_validity_rate: number;
+    total_citations: number;
+    refusal_count: number;
+    refusal_rate: number;
+    contradictions_detected: number;
+  };
+  retrieval_strategies: Record<
+    string,
+    {
+      requests: number;
+      zero_results: number;
+      total_results: number;
+      avg_results_per_query: number;
+      p50_latency_ms: number;
+      p95_latency_ms: number;
+    }
+  >;
+  errors: Record<string, number>;
+}
+
+export interface RequestTraceItem {
+  request_id: string;
+  method: string;
+  route: string;
+  status_code: number;
+  duration_ms: number;
+  timestamp: string;
+  stage_latencies?: Record<string, number>;
+  rag_metadata?: Record<string, any>;
+  error?: {
+    code?: string;
+    type?: string;
+    message?: string;
+  };
+}
+

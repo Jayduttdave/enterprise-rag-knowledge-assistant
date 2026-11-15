@@ -9,6 +9,13 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from app.core.config import get_settings
 from app.core.logging import get_logger
+from app.observability.events import EventName, log_event
+from app.observability.metrics import metrics
+from app.observability.tracing import (
+    RequestTrace,
+    set_current_request_id,
+    trace_buffer,
+)
 
 logger = get_logger(__name__)
 
@@ -18,7 +25,7 @@ SAFE_REQUEST_ID_REGEX = re.compile(r"^[a-zA-Z0-9_\-]{1,128}$")
 class RequestContextMiddleware(BaseHTTPMiddleware):
     """
     Middleware managing request correlation IDs, execution latency tracking,
-    and structured access logging.
+    Prometheus metrics, trace recording, and structured access logging.
     """
 
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
@@ -29,23 +36,80 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
             request_id = str(uuid.uuid4())
 
         request.state.request_id = request_id
+        set_current_request_id(request_id)
         start_time = time.perf_counter()
 
-        response = await call_next(request)
+        settings = get_settings()
+        if settings.METRICS_ENABLED:
+            metrics.active_requests.inc()
+
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            # Re-raise to let exception handlers format the error response
+            raise exc
+        finally:
+            if settings.METRICS_ENABLED:
+                metrics.active_requests.dec()
 
         duration_ms = round((time.perf_counter() - start_time) * 1000, 2)
+        duration_sec = duration_ms / 1000.0
         response.headers["X-Request-ID"] = request_id
         response.headers["X-Process-Time-Ms"] = str(duration_ms)
 
-        # Structured access log for non-ping probes
+        # Normalize route template for bounded metric cardinality (e.g. /api/v1/documents/{id})
+        route_obj = request.scope.get("route")
+        safe_route = getattr(route_obj, "path", request.url.path) if route_obj else request.url.path
+
+        # Record metrics if enabled
+        if settings.METRICS_ENABLED:
+            metrics.requests_total.inc(
+                amount=1.0,
+                labels={
+                    "method": request.method,
+                    "route": safe_route,
+                    "status": str(response.status_code),
+                },
+            )
+            metrics.request_duration_seconds.observe(
+                value=duration_sec,
+                labels={"route": safe_route},
+            )
+
+        # Record to bounded trace buffer
+        if settings.TRACING_ENABLED:
+            stage_latencies = getattr(request.state, "stage_latencies", {})
+            rag_metadata = getattr(request.state, "rag_metadata", {})
+            error_info = getattr(request.state, "error_info", None)
+
+            trace_buffer.record(
+                RequestTrace(
+                    request_id=request_id,
+                    method=request.method,
+                    route=request.url.path,
+                    status_code=response.status_code,
+                    duration_ms=duration_ms,
+                    stage_latencies=stage_latencies,
+                    rag_metadata=rag_metadata,
+                    error=error_info,
+                )
+            )
+
+        # Structured access logging for non-probe endpoints
         path = request.url.path
         if not path.endswith("/ping") and not path.endswith("/live"):
-            logger.info(
-                f"{request.method} {path} -> {response.status_code} ({duration_ms}ms)",
+            is_failure = response.status_code >= 400
+            event_name = EventName.REQUEST_FAILED if is_failure else EventName.REQUEST_COMPLETED
+            log_level = 30 if is_failure else 20  # WARNING if failure, else INFO
+
+            log_event(
+                logger=logger,
+                event_name=event_name,
+                message=f"{request.method} {path} -> {response.status_code} ({duration_ms}ms)",
+                level=log_level,
                 extra={
-                    "request_id": request_id,
                     "method": request.method,
-                    "path": path,
+                    "route": path,
                     "status_code": response.status_code,
                     "duration_ms": duration_ms,
                 },

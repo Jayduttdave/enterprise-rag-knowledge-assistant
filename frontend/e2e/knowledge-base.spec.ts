@@ -13,11 +13,12 @@ test.describe("TEST 04, 05, 07, 26: Knowledge Base Document Management", () => {
     await expect(page.getByPlaceholder("Filter documents by filename...")).toBeVisible();
 
     // Verify document table headers
-    await expect(page.getByRole("columnheader", { name: "Document" })).toBeVisible();
-    await expect(page.getByRole("columnheader", { name: "Type" })).toBeVisible();
-    await expect(page.getByRole("columnheader", { name: "Size" })).toBeVisible();
-    await expect(page.getByRole("columnheader", { name: "Chunks" })).toBeVisible();
-    await expect(page.getByRole("columnheader", { name: "Status" })).toBeVisible();
-    await expect(page.getByRole("columnheader", { name: "Actions" })).toBeVisible();
+    await expect(page.getByText("DOCUMENT")).toBeVisible();
+    await expect(page.getByText("TYPE")).toBeVisible();
+    await expect(page.getByText("SIZE")).toBeVisible();
+    await expect(page.getByText("STATUS")).toBeVisible();
+    await expect(page.getByText("CHUNKS")).toBeVisible();
+    await expect(page.getByText("ACTIONS")).toBeVisible();
   });
 });
+

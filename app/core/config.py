@@ -62,6 +62,12 @@ class Settings(BaseSettings):
     RATE_LIMIT_EXPENSIVE_WINDOW_SECONDS: int = 60
     SECURITY_HEADERS_ENABLED: bool = True
 
+    # Observability & Telemetry Configuration (Phase 14)
+    METRICS_ENABLED: bool = True
+    TELEMETRY_BUFFER_SIZE: int = 100
+    TRACING_ENABLED: bool = True
+    OTEL_ENABLED: bool = False
+
     # Logging
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     LOG_FORMAT: Literal["json", "console"] = "json"

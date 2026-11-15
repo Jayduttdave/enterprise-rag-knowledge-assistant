@@ -238,3 +238,4 @@ The automated CI pipeline enforces strict quality gates on every pull request an
    - OWASP security headers present on all responses.
    - Rate limiting active and returning RFC 7807 structured HTTP 429.
    - Retrieval latency P95 under 150 ms.
+

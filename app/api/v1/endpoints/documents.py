@@ -6,8 +6,10 @@ from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import AuthenticatedPrincipal, require_authenticated_user
 from app.core.config import get_settings
+from app.core.logging import get_logger
 from app.core.rate_limit import rate_limit
 from app.database.session import get_db
+from app.observability.events import EventName, log_event
 from app.schemas.document import (
     DocumentDetailResponse,
     DocumentListResponse,
@@ -15,6 +17,7 @@ from app.schemas.document import (
 )
 from app.services.document_service import DocumentService
 
+logger = get_logger(__name__)
 router = APIRouter(prefix="/documents", tags=["Documents & Ingestion"])
 settings = get_settings()
 
@@ -46,11 +49,25 @@ async def upload_document(
 ) -> DocumentUploadResponse:
     """Upload and process a document file."""
     file_bytes = await file.read()
-    service = DocumentService(db)
-    return await service.ingest_document(
-        file_bytes=file_bytes,
-        original_filename=file.filename or "uploaded_file",
+    orig_name = file.filename or "uploaded_file"
+    log_event(
+        logger=logger,
+        event_name=EventName.DOCUMENT_UPLOADED,
+        message=f"Document upload initiated: {orig_name} ({len(file_bytes)} bytes)",
+        extra={"filename": orig_name, "size_bytes": len(file_bytes)},
     )
+    service = DocumentService(db)
+    res = await service.ingest_document(
+        file_bytes=file_bytes,
+        original_filename=orig_name,
+    )
+    log_event(
+        logger=logger,
+        event_name=EventName.DOCUMENT_INGESTION_COMPLETED,
+        message=f"Document ingestion completed: {res.document_id} ({res.chunk_count} chunks)",
+        extra={"document_id": str(res.document_id), "chunk_count": res.chunk_count},
+    )
+    return res
 
 
 @router.get(
@@ -114,6 +131,12 @@ async def delete_document(
     """Delete a document by UUID."""
     service = DocumentService(db)
     await service.delete_document(document_id)
+    log_event(
+        logger=logger,
+        event_name=EventName.DOCUMENT_DELETED,
+        message=f"Document deleted: {document_id}",
+        extra={"document_id": str(document_id)},
+    )
     return {
         "success": True,
         "message": f"Document '{document_id}' and all associated chunks were successfully deleted.",

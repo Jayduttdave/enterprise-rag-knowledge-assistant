@@ -8,3 +8,4 @@ Code ERR_PGV_SOCKET_TIMEOUT_99 indicates a persistent kernel TCP socket starvati
 Remediation: When ERR_PGV_SOCKET_TIMEOUT_99 occurs, technicians must reset the SO_KEEPALIVE timeout to 120 seconds and cycle gateway service worker daemon NX-8821-ALPHA-WORKER.
 
 Cryptographic Fingerprint: SHA256-NX8821-9988-CCAA
+

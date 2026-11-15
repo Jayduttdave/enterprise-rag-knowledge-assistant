@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.core.logging import get_logger
+from app.observability.metrics import metrics
 
 logger = get_logger(__name__)
 
@@ -306,6 +307,13 @@ def _format_error_response(
     headers: Optional[Dict[str, str]] = None,
 ) -> JSONResponse:
     request_id = getattr(request.state, "request_id", None) if request else None
+    if request:
+        request.state.error_info = {
+            "code": code,
+            "type": error_type or code,
+            "message": message,
+        }
+    metrics.errors_total.inc(labels={"component": error_type or "AppError", "error_code": code})
     content = {
         "success": False,
         "error": {

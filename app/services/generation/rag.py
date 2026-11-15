@@ -7,6 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.errors import QueryValidationError
 from app.core.logging import get_logger
+from app.observability.events import EventName, log_event
+from app.observability.metrics import metrics
 from app.schemas.rag import AskResponse, TokenUsage
 from app.services.generation.base import BaseLLMProvider
 from app.services.generation.context import ContextAssembler
@@ -127,9 +129,19 @@ class RAGGenerator:
         # Step 2: Empty retrieval short-circuit refusal (Section 30)
         if not reranked_resp.results:
             total_latency_ms = round((time.perf_counter() - total_start) * 1000, 2)
-            logger.info(
-                f"Zero retrieval candidates for query '{clean_query[:50]}'. Returning refusal without LLM call.",
-                extra={"query": clean_query, "document_id": str(document_id) if document_id else None},
+            metrics.refusals_total.inc()
+            log_event(
+                logger=logger,
+                event_name=EventName.GENERATION_COMPLETED,
+                message=f"Zero retrieval candidates for query '{clean_query[:50]}'. Returning refusal without LLM call.",
+                level=20,  # INFO
+                extra={
+                    "query": clean_query,
+                    "document_id": str(document_id) if document_id else None,
+                    "evidence_sufficient": False,
+                    "refusal": True,
+                    "total_latency_ms": total_latency_ms,
+                },
             )
             return AskResponse(
                 query=clean_query,
@@ -173,12 +185,42 @@ class RAGGenerator:
         # Step 6: Refusal Detection
         evidence_sufficient = not is_refusal_response(gen_result.text)
 
-        # Step 7: Telemetry & Structured Logging (never log raw document texts)
-        logger.info(
-            f"RAG generation completed: query='{clean_query[:50]}' "
-            f"sources={len(assembled.sources)} evidence_sufficient={evidence_sufficient} "
-            f"retrieval_ms={retrieval_latency_ms} ctx_ms={context_assembly_latency_ms} "
-            f"gen_ms={generation_latency_ms} total_ms={total_latency_ms}",
+        # Step 7: Record metrics & Telemetry
+        metrics.context_assembly_duration_seconds.observe(context_assembly_latency_ms / 1000.0)
+        metrics.context_chunks.observe(float(len(assembled.sources)))
+        metrics.generation_duration_seconds.observe(
+            generation_latency_ms / 1000.0,
+            labels={"provider": gen_result.provider, "model": gen_result.model},
+        )
+        metrics.generation_requests_total.inc(
+            labels={"provider": gen_result.provider, "model": gen_result.model, "status": "success"}
+        )
+        if not evidence_sufficient:
+            metrics.refusals_total.inc()
+
+        if gen_result.usage is not None:
+            metrics.generation_tokens_total.inc(
+                amount=float(gen_result.usage.prompt_tokens),
+                labels={"provider": gen_result.provider, "model": gen_result.model, "token_type": "prompt"},
+            )
+            metrics.generation_tokens_total.inc(
+                amount=float(gen_result.usage.completion_tokens),
+                labels={"provider": gen_result.provider, "model": gen_result.model, "token_type": "completion"},
+            )
+            metrics.generation_tokens_total.inc(
+                amount=float(gen_result.usage.total_tokens),
+                labels={"provider": gen_result.provider, "model": gen_result.model, "token_type": "total"},
+            )
+
+        log_event(
+            logger=logger,
+            event_name=EventName.GENERATION_COMPLETED,
+            message=(
+                f"RAG generation completed: query='{clean_query[:50]}' "
+                f"sources={len(assembled.sources)} evidence_sufficient={evidence_sufficient} "
+                f"retrieval_ms={retrieval_latency_ms} ctx_ms={context_assembly_latency_ms} "
+                f"gen_ms={generation_latency_ms} total_ms={total_latency_ms}"
+            ),
             extra={
                 "query": clean_query,
                 "provider": gen_result.provider,

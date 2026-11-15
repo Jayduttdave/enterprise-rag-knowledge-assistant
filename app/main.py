@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from app.api.v1.endpoints import health
 from app.api.v1.router import api_router
 from app.core.config import get_settings
@@ -16,6 +16,7 @@ from app.core.middleware import (
     SecurityHeadersMiddleware,
 )
 from app.database.session import check_db_health, engine
+from app.observability.metrics import metrics
 
 settings = get_settings()
 setup_logging(log_level=settings.LOG_LEVEL, log_format=settings.LOG_FORMAT)
@@ -106,6 +107,21 @@ app.include_router(api_router, prefix=settings.API_V1_PREFIX)
 app.include_router(health.router)
 
 
+@app.get(
+    "/metrics",
+    tags=["Observability & Telemetry"],
+    summary="Prometheus metrics exposition endpoint",
+    description="Exposes live system, request, retrieval, generation, verification, and database metrics in Prometheus exposition format.",
+    response_class=PlainTextResponse,
+)
+async def get_prometheus_metrics() -> PlainTextResponse:
+    """Prometheus exposition format scrape endpoint."""
+    return PlainTextResponse(
+        content=metrics.to_prometheus_format(),
+        media_type="text/plain; version=0.0.4; charset=utf-8",
+    )
+
+
 @app.get("/", tags=["System Metadata"], summary="Application information & documentation index")
 async def root() -> JSONResponse:
     """Root metadata endpoint."""
@@ -120,6 +136,7 @@ async def root() -> JSONResponse:
             "health": "/health",
             "ready": "/ready",
             "live": "/live",
+            "metrics": "/metrics",
             "api_prefix": settings.API_V1_PREFIX,
         }
     )

@@ -16,6 +16,7 @@ import {
   X,
   Command,
   Settings,
+  Activity,
 } from "lucide-react";
 import { useTheme } from "@/components/theme/ThemeProvider";
 
@@ -107,6 +108,16 @@ export function CommandPalette() {
       icon: BarChart3,
       action: () => {
         router.push("/evaluation");
+        setIsOpen(false);
+      },
+    },
+    {
+      id: "nav-observability",
+      title: "Open Observability & Telemetry (Metrics & Traces)",
+      category: "Navigation",
+      icon: Activity,
+      action: () => {
+        router.push("/observability");
         setIsOpen(false);
       },
     },
