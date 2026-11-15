@@ -9,7 +9,7 @@ This document records the foundational engineering decisions made in architectin
 ### Context
 A production RAG application requires:
 1. Relational tables for document metadata, ingestion state, user sessions, audit logs, and evaluation metrics.
-2. Inverted index storage for lexical full-text search (BM25 / `tsvector`).
+2. Inverted index storage for lexical full-text search (PostgreSQL FTS / `tsvector`).
 3. High-dimensional vector storage and approximate nearest neighbor (ANN) indexing for semantic embeddings.
 
 ### Alternatives Considered

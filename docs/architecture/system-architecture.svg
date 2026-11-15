@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" style="background:#0f172a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="primaryGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="boxGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <filter id="dropShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000" flood-opacity="0.4"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#10b981"/>
+    </marker>
+  </defs>
+
+  <!-- Title & Header -->
+  <text x="600" y="45" text-anchor="middle" fill="#f8fafc" font-size="24" font-weight="700" letter-spacing="0.5">Enterprise RAG Knowledge Assistant — System Architecture</text>
+  <text x="600" y="70" text-anchor="middle" fill="#94a3b8" font-size="13">High-Performance Hybrid Retrieval, Cross-Encoder Reranking, Grounded Generation &amp; Evidence Verification</text>
+
+  <!-- Tier 1: Client Layer -->
+  <g transform="translate(100, 95)" filter="url(#dropShadow)">
+    <rect width="1000" height="90" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+    <text x="30" y="30" fill="#38bdf8" font-size="14" font-weight="700">CLIENT &amp; PRESENTATION TIER</text>
+    
+    <rect x="30" y="45" width="280" height="32" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1"/>
+    <text x="170" y="66" text-anchor="middle" fill="#e2e8f0" font-size="12">Next.js 14 App Router (React 18 / TS)</text>
+    
+    <rect x="350" y="45" width="300" height="32" rx="4" fill="#0f172a" stroke="#475569" stroke-width="1"/>
+    <text x="500" y="66" text-anchor="middle" fill="#cbd5e1" font-size="12">Assistant / Search Lab / Evidence Views</text>
+
+    <rect x="690" y="45" width="280" height="32" rx="4" fill="#0f172a" stroke="#475569" stroke-width="1"/>
+    <text x="830" y="66" text-anchor="middle" fill="#cbd5e1" font-size="12">Evaluation &amp; Observability Dashboards</text>
+  </g>
+
+  <!-- Connecting Arrow Client -> API -->
+  <line x1="600" y1="185" x2="600" y2="215" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="615" y="205" fill="#94a3b8" font-size="11">HTTPS / JSON / SSE</text>
+
+  <!-- Tier 2: Gateway & Middleware Perimeter -->
+  <g transform="translate(100, 220)" filter="url(#dropShadow)">
+    <rect width="1000" height="80" rx="8" fill="#1e293b" stroke="#475569" stroke-dasharray="4,4" stroke-width="1.5"/>
+    <text x="30" y="25" fill="#f59e0b" font-size="13" font-weight="700">SECURITY &amp; MIDDLEWARE PERIMETER (FastAPI / ASGI)</text>
+    
+    <rect x="30" y="38" width="210" height="30" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="135" y="58" text-anchor="middle" fill="#94a3b8" font-size="11">RequestContext (X-Request-ID)</text>
+    
+    <rect x="260" y="38" width="210" height="30" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="365" y="58" text-anchor="middle" fill="#94a3b8" font-size="11">SecurityHeaders (nosniff, DENY)</text>
+
+    <rect x="490" y="38" width="230" height="30" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="605" y="58" text-anchor="middle" fill="#94a3b8" font-size="11">PayloadLimitMiddleware (2 MB)</text>
+
+    <rect x="740" y="38" width="230" height="30" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="855" y="58" text-anchor="middle" fill="#94a3b8" font-size="11">InMemoryRateLimiter (Tiered)</text>
+  </g>
+
+  <!-- Connecting Arrow Gateway -> Subsystems -->
+  <line x1="600" y1="300" x2="600" y2="330" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Tier 3: Core Application Processing Subsystems -->
+  <!-- 3A: Ingestion Pipeline -->
+  <g transform="translate(100, 335)" filter="url(#dropShadow)">
+    <rect width="310" height="280" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+    <text x="20" y="25" fill="#38bdf8" font-size="13" font-weight="700">1. DOCUMENT INGESTION</text>
+    
+    <rect x="20" y="42" width="270" height="42" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="60" fill="#e2e8f0" font-size="11" font-weight="600">File Validation &amp; Sanitization</text>
+    <text x="30" y="74" fill="#64748b" font-size="10">Decompress limits, Magic checks, SHA-256</text>
+
+    <rect x="20" y="94" width="270" height="42" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="112" fill="#e2e8f0" font-size="11" font-weight="600">Multi-Format Parsers (In-Memory)</text>
+    <text x="30" y="126" fill="#64748b" font-size="10">PyMuPDF (PDF ≤ 500 pgs), python-docx, TXT</text>
+
+    <rect x="20" y="146" width="270" height="42" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="164" fill="#e2e8f0" font-size="11" font-weight="600">Recursive Token Chunker</text>
+    <text x="30" y="178" fill="#64748b" font-size="10">500 tokens, 100 overlap, structural boundaries</text>
+
+    <rect x="20" y="198" width="270" height="42" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="216" fill="#e2e8f0" font-size="11" font-weight="600">Dense Embedding Generation</text>
+    <text x="30" y="230" fill="#64748b" font-size="10">SentenceTransformer all-MiniLM-L6-v2 (384-d)</text>
+
+    <rect x="20" y="248" width="270" height="22" rx="3" fill="#10b981" fill-opacity="0.1" stroke="#10b981"/>
+    <text x="155" y="263" text-anchor="middle" fill="#34d399" font-size="10" font-weight="600">Zero-Disk Storage: Streams to Postgres</text>
+  </g>
+
+  <!-- 3B: Precision Retrieval Pipeline -->
+  <g transform="translate(445, 335)" filter="url(#dropShadow)">
+    <rect width="310" height="280" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+    <text x="20" y="25" fill="#38bdf8" font-size="13" font-weight="700">2. PRECISION RETRIEVAL</text>
+
+    <rect x="20" y="42" width="270" height="42" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="60" fill="#e2e8f0" font-size="11" font-weight="600">Dense Semantic Vector Search</text>
+    <text x="30" y="74" fill="#64748b" font-size="10">PostgreSQL pgvector cosine distance (&lt;=&gt;)</text>
+
+    <rect x="20" y="94" width="270" height="42" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="112" fill="#e2e8f0" font-size="11" font-weight="600">Sparse Lexical Full-Text Search</text>
+    <text x="30" y="126" fill="#64748b" font-size="10">Postgres tsvector, GIN index, ts_rank_cd</text>
+
+    <rect x="20" y="146" width="270" height="42" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="164" fill="#e2e8f0" font-size="11" font-weight="600">Reciprocal Rank Fusion (RRF)</text>
+    <text x="30" y="178" fill="#64748b" font-size="10">RRF score = Σ 1/(k + rank_i), constant k=60</text>
+
+    <rect x="20" y="198" width="270" height="42" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="216" fill="#e2e8f0" font-size="11" font-weight="600">Cross-Encoder Precision Reranker</text>
+    <text x="30" y="230" fill="#64748b" font-size="10">ms-marco-MiniLM-L-6-v2 (Joint self-attention)</text>
+
+    <rect x="20" y="248" width="270" height="22" rx="3" fill="#38bdf8" fill-opacity="0.1" stroke="#38bdf8"/>
+    <text x="155" y="263" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="600">Top-k Candidates (Candidate pool k=20)</text>
+  </g>
+
+  <!-- 3C: Grounded Generation & Evidence Verification -->
+  <g transform="translate(790, 335)" filter="url(#dropShadow)">
+    <rect width="310" height="280" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+    <text x="20" y="25" fill="#38bdf8" font-size="13" font-weight="700">3. GENERATION &amp; VERIFICATION</text>
+
+    <rect x="20" y="42" width="270" height="42" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="60" fill="#e2e8f0" font-size="11" font-weight="600">Context Assembler &amp; Budgeting</text>
+    <text x="30" y="74" fill="#64748b" font-size="10">Source labels [S1..Sn], token budget ceiling</text>
+
+    <rect x="20" y="94" width="270" height="42" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="112" fill="#e2e8f0" font-size="11" font-weight="600">Prompt Boundary &amp; Injection Defense</text>
+    <text x="30" y="126" fill="#64748b" font-size="10">&lt;untrusted_retrieved_evidence&gt; tags</text>
+
+    <rect x="20" y="146" width="270" height="42" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="164" fill="#e2e8f0" font-size="11" font-weight="600">LLM Provider (Ollama / OpenAI / Mock)</text>
+    <text x="30" y="178" fill="#64748b" font-size="10">Deterministic refusal short-circuit on 0 evidence</text>
+
+    <rect x="20" y="198" width="270" height="42" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="216" fill="#e2e8f0" font-size="11" font-weight="600">Claim-Level Evidence Verifier</text>
+    <text x="30" y="230" fill="#64748b" font-size="10">SourceValidator, Contradictions, Coverage</text>
+
+    <rect x="20" y="248" width="270" height="22" rx="3" fill="#818cf8" fill-opacity="0.1" stroke="#818cf8"/>
+    <text x="155" y="263" text-anchor="middle" fill="#a5b4fc" font-size="10" font-weight="600">Verified Answer + Source Excerpts</text>
+  </g>
+
+  <!-- Connectors to Tier 4 -->
+  <line x1="255" y1="615" x2="255" y2="655" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrowGreen)"/>
+  <line x1="600" y1="615" x2="600" y2="655" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="945" y1="615" x2="945" y2="655" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Tier 4: Unified Persistence Layer -->
+  <g transform="translate(100, 660)" filter="url(#dropShadow)">
+    <rect width="655" height="110" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+    <text x="30" y="28" fill="#10b981" font-size="14" font-weight="700">UNIFIED STORAGE LAYER: PostgreSQL 16 + pgvector</text>
+    
+    <rect x="30" y="45" width="180" height="50" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="40" y="65" fill="#e2e8f0" font-size="11" font-weight="600">documents</text>
+    <text x="40" y="82" fill="#64748b" font-size="10">id, filename, file_hash, metadata</text>
+
+    <rect x="230" y="45" width="210" height="50" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="240" y="65" fill="#e2e8f0" font-size="11" font-weight="600">document_chunks (pgvector)</text>
+    <text x="240" y="82" fill="#64748b" font-size="10">HNSW index (m=16, ef=64, 384-d)</text>
+
+    <rect x="460" y="45" width="170" height="50" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="470" y="65" fill="#e2e8f0" font-size="11" font-weight="600">Full-Text GIN Index</text>
+    <text x="470" y="82" fill="#64748b" font-size="10">tsv_content (english)</text>
+  </g>
+
+  <!-- Tier 4B: Observability & Telemetry Infrastructure -->
+  <g transform="translate(790, 660)" filter="url(#dropShadow)">
+    <rect width="310" height="110" rx="8" fill="#1e293b" stroke="#818cf8" stroke-width="1.5"/>
+    <text x="20" y="28" fill="#818cf8" font-size="13" font-weight="700">OBSERVABILITY &amp; AUDIT</text>
+
+    <rect x="20" y="45" width="270" height="24" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="61" fill="#cbd5e1" font-size="10">Prometheus Metrics (/metrics): Latencies, Tokens</text>
+
+    <rect x="20" y="73" width="130" height="24" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="89" fill="#cbd5e1" font-size="10">SafeLogRedactor</text>
+
+    <rect x="160" y="73" width="130" height="24" rx="4" fill="#0f172a" stroke="#334155"/>
+    <text x="170" y="89" fill="#cbd5e1" font-size="10">Trace Buffer (500 traces)</text>
+  </g>
+
+  <!-- Footer / Key Stats -->
+  <g transform="translate(100, 795)">
+    <rect width="1000" height="60" rx="6" fill="#0f172a" stroke="#1e293b"/>
+    <text x="120" y="35" text-anchor="middle" fill="#94a3b8" font-size="11">Total Tests: <tspan fill="#38bdf8" font-weight="700">442 / 442 Passing</tspan></text>
+    <text x="340" y="35" text-anchor="middle" fill="#94a3b8" font-size="11">Security Suite: <tspan fill="#10b981" font-weight="700">100 Dedicated Tests</tspan></text>
+    <text x="560" y="35" text-anchor="middle" fill="#94a3b8" font-size="11">Evaluation Dataset: <tspan fill="#e2e8f0" font-weight="700">24 Test Cases (v1)</tspan></text>
+    <text x="780" y="35" text-anchor="middle" fill="#94a3b8" font-size="11">Embedding Dimension: <tspan fill="#e2e8f0" font-weight="700">384 floats</tspan></text>
+    <text x="940" y="35" text-anchor="middle" fill="#94a3b8" font-size="11">RRF Constant: <tspan fill="#e2e8f0" font-weight="700">k=60</tspan></text>
+  </g>
+</svg>
