@@ -5,6 +5,7 @@ import pymupdf
 from app.core.errors import DocumentExtractionError
 from app.core.logging import get_logger
 from app.ingestion.parsers.base import BaseParser, ExtractedPage, ParsedDocument
+from app.ingestion.validator import MAX_PDF_PAGES
 
 logger = get_logger(__name__)
 
@@ -25,6 +26,10 @@ class PDFParser(BaseParser):
             total_pages = len(doc)
             if total_pages == 0:
                 raise DocumentExtractionError("PDF contains 0 pages.")
+            if total_pages > MAX_PDF_PAGES:
+                raise DocumentExtractionError(
+                    f"PDF document page count ({total_pages}) exceeds maximum permitted safety limit ({MAX_PDF_PAGES} pages)."
+                )
 
             # Extract document-level metadata
             raw_meta = doc.metadata or {}

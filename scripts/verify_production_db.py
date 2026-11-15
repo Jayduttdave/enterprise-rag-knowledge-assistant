@@ -128,3 +128,4 @@ async def verify_database() -> bool:
 if __name__ == "__main__":
     passed = asyncio.run(verify_database())
     sys.exit(0 if passed else 1)
+

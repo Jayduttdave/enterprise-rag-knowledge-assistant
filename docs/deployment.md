@@ -342,3 +342,4 @@ DATABASE_SYNC_URL="postgresql+psycopg://..." alembic downgrade -1
 - **Database (Supabase / Neon)**: Free tier (up to 500 MB storage with pgvector) or $25/month for dedicated production instance.
 - **LLM API (OpenAI / Azure)**: Pay-as-you-go (~$0.15 per 1M tokens with `gpt-4o-mini`).
 - **Total Estimated Operating Cost**: $0 to ~$30/month for a production portfolio deployment.
+

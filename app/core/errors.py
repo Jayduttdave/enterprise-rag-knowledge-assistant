@@ -314,6 +314,11 @@ def _format_error_response(
             "message": message,
         }
     metrics.errors_total.inc(labels={"component": error_type or "AppError", "error_code": code})
+    
+    resp_headers = dict(headers or {})
+    if request_id:
+        resp_headers["X-Request-ID"] = request_id
+
     content = {
         "success": False,
         "error": {
@@ -329,7 +334,7 @@ def _format_error_response(
     return JSONResponse(
         status_code=status_code,
         content=content,
-        headers=headers,
+        headers=resp_headers,
     )
 
 

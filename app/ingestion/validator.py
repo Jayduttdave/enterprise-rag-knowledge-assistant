@@ -26,6 +26,11 @@ EXECUTABLE_MAGICS = [
     b"\xfe\xed\xfa\xcf", # Mach-O 64-bit
 ]
 
+# Decompression bomb and resource exhaustion safety limits
+MAX_DECOMPRESSED_BYTES = 50 * 1024 * 1024  # 50 MB max uncompressed DOCX payload
+MAX_COMPRESSION_RATIO = 100.0             # 100:1 max compression ratio
+MAX_PDF_PAGES = 500                       # 500 pages maximum per PDF document
+
 
 def sanitize_filename(filename: str) -> str:
     """Sanitize user-provided filename to prevent path traversal and shell injection."""
@@ -83,6 +88,25 @@ def inspect_file_content(file_bytes: bytes, file_type: str) -> None:
                 namelist = zf.namelist()
                 if "[Content_Types].xml" not in namelist or not any(n.startswith("word/") for n in namelist):
                     raise InvalidDocumentError("ZIP structure is missing standard DOCX document parts.")
+
+                # Decompression bomb and zip-slip / path traversal protection
+                total_uncompressed = 0
+                for info in zf.infolist():
+                    name = info.filename
+                    if name.startswith("/") or name.startswith("\\") or ".." in name or ":" in name:
+                        raise InvalidDocumentError("DOCX package contains unsafe path traversal in file entry.")
+                    total_uncompressed += info.file_size
+
+                if total_uncompressed > MAX_DECOMPRESSED_BYTES:
+                    raise InvalidDocumentError(
+                        f"DOCX uncompressed size ({total_uncompressed} bytes) exceeds safety limit of {MAX_DECOMPRESSED_BYTES} bytes (decompression bomb protection)."
+                    )
+                if len(file_bytes) > 0 and total_uncompressed > 1024 * 1024:
+                    ratio = total_uncompressed / len(file_bytes)
+                    if ratio > MAX_COMPRESSION_RATIO:
+                        raise InvalidDocumentError(
+                            f"DOCX compression ratio ({ratio:.1f}:1) exceeds safety threshold of {MAX_COMPRESSION_RATIO}:1 (decompression bomb protection)."
+                        )
         except zipfile.BadZipFile:
             raise InvalidDocumentError("Corrupted or invalid DOCX archive structure.")
 

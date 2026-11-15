@@ -118,3 +118,4 @@ volumes:
     name: rag_prod_pgdata
   prod_prometheus_data:
     name: rag_prod_prometheus_data
+

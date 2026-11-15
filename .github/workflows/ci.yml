@@ -70,6 +70,14 @@ jobs:
         run: |
           pytest -v --tb=short
 
+      - name: Run Dedicated Security Test Suite
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/rag_knowledge_db
+          DATABASE_SYNC_URL: postgresql+psycopg://postgres:postgres@localhost:5432/rag_knowledge_db
+          ENVIRONMENT: test
+        run: |
+          pytest tests/security/ -v --tb=short
+
   # ============================================================
   # 2. Frontend Vitest & Next.js Production Build
   # ============================================================
@@ -132,3 +140,4 @@ jobs:
           file: ./frontend/Dockerfile
           push: false
           tags: enterprise-rag-frontend:latest
+
