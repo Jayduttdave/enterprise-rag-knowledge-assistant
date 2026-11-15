@@ -19,6 +19,80 @@ export interface DemoScenario {
 
 export const DEMO_SCENARIOS: DemoScenario[] = [
   {
+    id: "pto-rollover",
+    category: "Basic",
+    title: "PTO Rollover & Leave Policy",
+    query: "What is the maximum allowed PTO rollover per year?",
+    description: "Evaluates corporate HR policy search for annual leave accrual and rollover limits.",
+    expectedBehavior: "Identifies annual rollover cap (maximum 5 days / 40 hours) and expiration timeline.",
+    presetResponse: {
+      query: "What is the maximum allowed PTO rollover per year?",
+      answer:
+        "Under Northstar Technologies' Employee Benefits & Leave Policy (Section 4.2), full-time employees may roll over a maximum of five (5) accrued, unused Paid Time Off (PTO) days—equivalent to 40 hours—into the following calendar year [1]. All rolled-over PTO must be used before March 31 of the new calendar year, after which any remaining rolled-over hours expire without cash payout [1]. Any accrued leave exceeding the 5-day rollover threshold as of December 31 is automatically forfeited unless an executive exception is granted in writing by the VP of Human Resources [2].",
+      retrieved_sources: [
+        {
+          chunk_id: "chunk-hr-pto-001",
+          document_id: "doc-hr-leave-2026",
+          filename: "Northstar_Employee_Handbook_2026.pdf",
+          page_number: 18,
+          chunk_index: 4,
+          score: 0.952,
+          rank: 1,
+        },
+        {
+          chunk_id: "chunk-hr-pto-002",
+          document_id: "doc-hr-benefits-policy",
+          filename: "Northstar_Benefits_and_Compensation_Guide.pdf",
+          page_number: 7,
+          chunk_index: 2,
+          score: 0.894,
+          rank: 2,
+        },
+      ],
+      refusal: false,
+      metadata: {
+        llm_provider: "ollama",
+        llm_model: "llama3:8b",
+        generation_duration_ms: 142.0,
+        candidate_count: 15,
+      },
+      verification: {
+        status: "VERIFIED",
+        total_claims: 3,
+        supported_claims: 3,
+        unsupported_claims: 0,
+        contradicted_claims: 0,
+        citation_coverage: 1.0,
+        all_citations_valid: true,
+        claims: [
+          {
+            claim_text: "Employees may roll over a maximum of 5 accrued, unused PTO days (40 hours) into the next year.",
+            status: "SUPPORTED",
+            cited_chunks: ["chunk-hr-pto-001"],
+            supporting_evidence: "Section 4.2: Maximum annual rollover is capped at 5 standard working days (40 total hours).",
+            confidence: 0.98,
+          },
+          {
+            claim_text: "Rolled-over PTO hours must be utilized prior to March 31 of the new calendar year or they expire.",
+            status: "SUPPORTED",
+            cited_chunks: ["chunk-hr-pto-001"],
+            supporting_evidence: "Rollover forfeiture: All carried-over hours expire automatically at 11:59 PM on March 31.",
+            confidence: 0.96,
+          },
+          {
+            claim_text: "Accrued PTO exceeding 5 days is forfeited on December 31 absent an executive VP exception.",
+            status: "SUPPORTED",
+            cited_chunks: ["chunk-hr-pto-002"],
+            supporting_evidence: "Hours beyond the 40-hour limit are forfeited on Dec 31 unless authorized in writing by the VP of HR.",
+            confidence: 0.93,
+          },
+        ],
+        contradictions: [],
+        verification_duration_ms: 12.4,
+      },
+    },
+  },
+  {
     id: "data-retention",
     category: "Basic",
     title: "Data Retention Period",

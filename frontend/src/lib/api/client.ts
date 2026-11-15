@@ -88,11 +88,15 @@ export async function apiClient<T>(
     let details: Record<string, unknown> | undefined;
 
     try {
-      const errorJson: ApiErrorPayload = await response.json();
-      if (errorJson && errorJson.error) {
-        errorCode = errorJson.error.code || errorCode;
-        errorMessage = errorJson.error.message || errorMessage;
-        details = errorJson.error.details;
+      const errorJson = await response.json();
+      if (errorJson && typeof errorJson === "object") {
+        if ("error" in errorJson && errorJson.error) {
+          errorCode = errorJson.error.code || errorCode;
+          errorMessage = errorJson.error.message || errorMessage;
+          details = errorJson.error.details;
+        } else {
+          details = errorJson as Record<string, unknown>;
+        }
       }
     } catch {
       // Non-JSON response
