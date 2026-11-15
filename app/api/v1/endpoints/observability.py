@@ -84,3 +84,4 @@ async def reset_telemetry(
     metrics.reset()
     trace_buffer.clear()
     return {"status": "telemetry_reset_successful"}
+

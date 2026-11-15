@@ -102,3 +102,4 @@ async def test_reset_telemetry_endpoint(async_client: AsyncClient):
     traces = list_resp.json()
     # "seed-req" must be gone
     assert not any(t["request_id"] == "seed-req" for t in traces)
+

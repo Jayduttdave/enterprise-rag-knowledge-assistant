@@ -129,3 +129,4 @@ def test_log_event_helper():
     finally:
         test_logger.removeHandler(handler)
         set_current_request_id(None)
+

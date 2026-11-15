@@ -43,6 +43,9 @@ ENV PATH="/opt/venv/bin:$PATH" \
 COPY --chown=raguser:raggroup alembic.ini .
 COPY --chown=raguser:raggroup alembic/ alembic/
 COPY --chown=raguser:raggroup app/ app/
+COPY --chown=raguser:raggroup scripts/ scripts/
+COPY --chown=raguser:raggroup infrastructure/docker/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
 
 # Switch to non-root user
 USER raguser
@@ -54,6 +57,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
     CMD curl -f http://localhost:8000/ping || exit 1
 
-# Launch uvicorn server
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+ENTRYPOINT ["/entrypoint.sh"]
 

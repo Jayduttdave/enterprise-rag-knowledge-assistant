@@ -12,3 +12,4 @@ scrape_configs:
         labels:
           environment: "production"
           service: "enterprise-rag-assistant"
+

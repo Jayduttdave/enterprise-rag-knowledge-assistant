@@ -76,3 +76,4 @@ def log_event(
             payload.update(sanitized_extra)
 
     logger.log(level, message, extra=payload)
+

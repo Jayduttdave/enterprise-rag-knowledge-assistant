@@ -106,3 +106,4 @@ def test_telemetry_snapshot_structure():
     assert snap["rag_quality"]["total_claims"] == 2
     assert snap["rag_quality"]["supported_claim_ratio"] == 0.5
     assert snap["rag_quality"]["citation_validity_rate"] == 1.0
+

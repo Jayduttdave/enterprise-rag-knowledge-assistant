@@ -74,3 +74,4 @@ test.describe("Observability & Telemetry Dashboard (Phase 14)", () => {
     await expect(page.getByText("Request Trace Inspector")).not.toBeVisible();
   });
 });
+

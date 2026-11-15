@@ -158,3 +158,4 @@ def redact_headers(headers: Union[Dict[str, str], Any]) -> Dict[str, str]:
         else:
             sanitized[str(k)] = redact_string(str(v))
     return sanitized
+

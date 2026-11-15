@@ -93,3 +93,4 @@ class TraceBuffer:
 
 # Global trace buffer instance
 trace_buffer = TraceBuffer(max_capacity=100)
+

@@ -89,3 +89,4 @@ async def test_trace_buffer_security_redaction():
     assert trace["rag_metadata"]["password"] == "[REDACTED]"
     assert trace["rag_metadata"]["api_key"] == "[REDACTED]"
     assert trace["rag_metadata"]["vector"] == "<redacted_vector: 384 dimensions>"
+

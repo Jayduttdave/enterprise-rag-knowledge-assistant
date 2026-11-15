@@ -18,13 +18,39 @@ export class ApiError extends Error {
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api/v1";
 
+export function getResolvedApiUrls(): { rootUrl: string; v1Url: string } {
+  const raw = (process.env.NEXT_PUBLIC_API_URL || "").trim();
+  if (!raw) {
+    return { rootUrl: "", v1Url: "/api/v1" };
+  }
+  const cleaned = raw.replace(/\/+$/, "");
+  if (cleaned.endsWith("/api/v1")) {
+    return {
+      rootUrl: cleaned.slice(0, -"/api/v1".length),
+      v1Url: cleaned,
+    };
+  }
+  return {
+    rootUrl: cleaned,
+    v1Url: `${cleaned}/api/v1`,
+  };
+}
+
 export async function apiClient<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<{ data: T; requestId?: string; latencyMs?: number }> {
-  // If endpoint starts with /health, /ready, /live, /ping, don't prefix with /api/v1
-  const isProbe = endpoint.startsWith("/health") || endpoint.startsWith("/ready") || endpoint.startsWith("/live") || endpoint.startsWith("/ping");
-  const url = isProbe ? endpoint : `${API_BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
+  const { rootUrl, v1Url } = getResolvedApiUrls();
+  const isProbe =
+    endpoint.startsWith("/health") ||
+    endpoint.startsWith("/ready") ||
+    endpoint.startsWith("/live") ||
+    endpoint.startsWith("/ping") ||
+    endpoint.startsWith("/metrics");
+
+  const url = isProbe
+    ? `${rootUrl}${endpoint}`
+    : `${v1Url}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
 
   const headers = new Headers(options.headers || {});
   if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {

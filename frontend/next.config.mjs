@@ -33,6 +33,10 @@ const nextConfig = {
         source: "/ping",
         destination: `${backendUrl}/ping`,
       },
+      {
+        source: "/metrics",
+        destination: `${backendUrl}/metrics`,
+      },
     ];
   },
 };

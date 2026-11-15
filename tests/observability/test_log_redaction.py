@@ -131,3 +131,4 @@ def test_redact_headers():
     assert sanitized["Cookie"] == "[REDACTED]"
     assert "do_not_leak" not in str(sanitized)
     assert "sk-production" not in str(sanitized)
+
