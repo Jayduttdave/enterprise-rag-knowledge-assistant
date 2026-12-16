@@ -250,8 +250,6 @@ npm --prefix frontend run build
 | Documentation Guide | Primary Topic & Purpose |
 | :--- | :--- |
 | **[Portfolio Case Study](docs/portfolio-case-study.md)** | High-impact engineering story, architecture deep dive, and technical takeaways |
-| **[Interview Preparation](docs/interview-preparation.md)** | Elevator pitches, architecture defense, and 30 deep technical interview Q&As |
-| **[Final Project Scorecard](docs/final-project-scorecard.md)** | 15-dimension engineering scorecard (`COMPLETE`, `PARTIAL`, `LIMITED`) |
 | **[Live Demo Script](docs/demo-script.md)** | Step-by-step 3–5 minute live recruiter/evaluator walkthrough |
 | **[Retrieval Architecture](docs/architecture/retrieval.md)** | Mathematical foundations of dense HNSW, sparse FTS, RRF, and cross-encoders |
 | **[RAG Pipeline Architecture](docs/architecture/rag-pipeline.md)** | Prompt assembly, token budgeting, and claim-level verification mechanics |
@@ -261,7 +259,6 @@ npm --prefix frontend run build
 | **[Security Model & Audits](docs/security/README.md)** | Threat model, defense mechanisms, and 100-test security regression matrix |
 | **[Configuration Reference](docs/configuration.md)** | Complete environment variable documentation with production sample |
 | **[System Limitations](docs/limitations.md)** | Honest analysis of CPU bottlenecks, parser boundaries, and state locality |
-| **[Future Roadmap](docs/future-roadmap.md)** | Prioritized architectural milestones (ONNX quantization, Redis, OCR) |
 | **[UI Workspace Catalog](docs/screenshots/README.md)** | Overview of the 8 frontend views and standalone Demo Mode |
 
 ---
