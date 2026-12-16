@@ -1,3 +1,5 @@
+
+
 """Application configuration management using Pydantic Settings."""
 
 from functools import lru_cache

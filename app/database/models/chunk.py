@@ -3,7 +3,7 @@
 import uuid
 from typing import Any, Dict, List, Optional
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import ForeignKey, Index, Integer, JSON, Text, Uuid
+from sqlalchemy import FetchedValue, ForeignKey, Index, Integer, JSON, Text, Uuid
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -34,6 +34,7 @@ class DocumentChunk(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     # Generated tsvector for PostgreSQL full-text / sparse lexical search
     tsv_content = mapped_column(
         TSVECTOR().with_variant(Text(), "sqlite"),
+        server_default=FetchedValue(),
         nullable=True,
     )
 

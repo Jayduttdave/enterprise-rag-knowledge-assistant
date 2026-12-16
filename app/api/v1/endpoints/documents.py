@@ -54,7 +54,7 @@ async def upload_document(
         logger=logger,
         event_name=EventName.DOCUMENT_UPLOADED,
         message=f"Document upload initiated: {orig_name} ({len(file_bytes)} bytes)",
-        extra={"filename": orig_name, "size_bytes": len(file_bytes)},
+        extra={"file_name": orig_name, "size_bytes": len(file_bytes)},
     )
     service = DocumentService(db)
     res = await service.ingest_document(

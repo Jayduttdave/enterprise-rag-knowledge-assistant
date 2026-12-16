@@ -51,6 +51,14 @@ class EventName:
     EXTERNAL_PROVIDER_ERROR = "external_provider.error"
 
 
+LOG_RECORD_RESERVED = {
+    "name", "msg", "args", "levelname", "levelno", "pathname", "filename",
+    "module", "exc_info", "exc_text", "stack_info", "lineno", "funcName",
+    "created", "msecs", "relativeCreated", "thread", "threadName",
+    "processName", "process", "message", "asctime", "taskName",
+}
+
+
 def log_event(
     logger: logging.Logger,
     event_name: str,
@@ -73,7 +81,9 @@ def log_event(
     if extra:
         sanitized_extra = redact_sensitive_data(extra)
         if isinstance(sanitized_extra, dict):
-            payload.update(sanitized_extra)
+            for k, v in sanitized_extra.items():
+                target_key = f"evt_{k}" if k in LOG_RECORD_RESERVED else k
+                payload[target_key] = v
 
     logger.log(level, message, extra=payload)
 

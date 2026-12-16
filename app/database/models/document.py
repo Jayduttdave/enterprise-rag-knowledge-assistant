@@ -27,7 +27,7 @@ class Document(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     file_size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
     file_hash_sha256: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
     status: Mapped[DocumentStatus] = mapped_column(
-        Enum(DocumentStatus),
+        Enum(DocumentStatus, native_enum=False),
         default=DocumentStatus.PENDING,
         nullable=False,
         index=True,
@@ -63,7 +63,7 @@ class IngestionJob(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         nullable=False,
         index=True,
     )
-    status: Mapped[DocumentStatus] = mapped_column(Enum(DocumentStatus), nullable=False)
+    status: Mapped[DocumentStatus] = mapped_column(Enum(DocumentStatus, native_enum=False), nullable=False)
     total_chunks: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 

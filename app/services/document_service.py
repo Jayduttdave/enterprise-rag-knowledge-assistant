@@ -60,16 +60,22 @@ class DocumentService:
             allowed_extensions=settings.ALLOWED_EXTENSIONS,
         )
 
-        # 2. Duplicate detection check
+        # 2. Duplicate detection check (allow re-attempt if prior attempt was FAILED)
         existing_doc = await self.db.execute(
             select(Document).where(Document.file_hash_sha256 == sha256_hash)
         )
-        if existing_doc.scalar_one_or_none() is not None:
-            logger.warning(
-                f"Duplicate upload detected: '{safe_filename}' matches hash {sha256_hash[:8]}...",
-                extra={"sha256": sha256_hash, "doc_filename": safe_filename},
-            )
-            raise DuplicateDocumentError(file_hash=sha256_hash, filename=original_filename)
+        existing = existing_doc.scalar_one_or_none()
+        if existing is not None:
+            if existing.status == DocumentStatus.FAILED:
+                logger.info(f"Removing previously failed ingestion attempt for '{safe_filename}'")
+                await self.db.delete(existing)
+                await self.db.commit()
+            else:
+                logger.warning(
+                    f"Duplicate upload detected: '{safe_filename}' matches hash {sha256_hash[:8]}...",
+                    extra={"sha256": sha256_hash, "doc_filename": safe_filename},
+                )
+                raise DuplicateDocumentError(file_hash=sha256_hash, filename=original_filename)
 
         # 3. Create initial Document and IngestionJob records (status = PROCESSING)
         document = Document(
